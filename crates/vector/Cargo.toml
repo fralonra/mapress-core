@@ -1,0 +1,21 @@
+[package]
+name = "mapress_vector"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+defaulted = { workspace = true }
+mapress_primitives = { workspace = true }
+mapress_styles = { workspace = true }
+semver = "1.0.28"
+serde = { workspace = true, optional = true, features = ["derive"] }
+
+[features]
+default = ["serde"]
+serde = [
+    "dep:serde",
+    "defaulted/serde",
+    "mapress_primitives/serde",
+    "mapress_styles/serde",
+    "semver/serde",
+]

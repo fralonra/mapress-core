@@ -1,0 +1,12 @@
+[package]
+name = "mapress_raster"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+mapress_styles = { workspace = true }
+serde = { workspace = true, optional = true, features = ["derive"] }
+
+[features]
+default = ["serde"]
+serde = ["dep:serde"]

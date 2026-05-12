@@ -1,0 +1,11 @@
+[package]
+name = "mapress_primitives"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+geo-types = "0.7.18"
+
+[features]
+default = ["serde"]
+serde = ["geo-types/serde"]

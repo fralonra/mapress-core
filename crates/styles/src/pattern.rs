@@ -1,0 +1,43 @@
+use defaulted::Defaulted;
+use mapress_primitives::{Point, Rect};
+
+use crate::color::Color;
+
+#[derive(Debug, Clone, Copy, Default, Defaulted)]
+#[cfg_attr(feature = "serde", derive(serde::Deserialize, serde::Serialize))]
+pub enum PatternExtendRule {
+    #[default]
+    #[defaulted(default)]
+    Repeat,
+    Static,
+}
+
+#[derive(Debug, Clone)]
+#[cfg_attr(feature = "serde", derive(serde::Deserialize, serde::Serialize))]
+pub enum Pattern {
+    // Shape, todo
+    Circle {
+        radius: f64,
+        color: Color,
+    },
+    Svg {
+        source: String,
+        size: Rect,
+        pivot: Point,
+    },
+}
+
+impl Default for Pattern {
+    fn default() -> Self {
+        Pattern::Circle {
+            radius: 1.0,
+            color: Color::default(),
+        }
+    }
+}
+
+impl Defaulted for Pattern {
+    fn is_defaulted(&self) -> bool {
+        matches!(self, Pattern::Circle { radius, color } if *radius == 1.0 && color.is_defaulted())
+    }
+}

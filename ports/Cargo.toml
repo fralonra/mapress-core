@@ -1,0 +1,15 @@
+[package]
+name = "mapress_ports"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+geojson = { version = "1.0.0", optional = true }
+mapress_core = { workspace = true }
+thiserror = "2.0.18"
+
+[features]
+default = ["geojson"]
+geojson = ["dep:geojson"]
+osm = []
+shp = []

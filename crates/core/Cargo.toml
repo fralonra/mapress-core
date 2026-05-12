@@ -1,0 +1,21 @@
+[package]
+name = "mapress_core"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+indexmap = { workspace = true }
+mapress_primitives = { workspace = true }
+mapress_raster = { workspace = true }
+mapress_styles = { workspace = true }
+mapress_vector = { workspace = true }
+serde = { workspace = true, optional = true, features = ["derive"] }
+
+[features]
+default = ["serde"]
+serde = [
+    "dep:serde",
+    "indexmap/serde",
+    "mapress_raster/serde",
+    "mapress_vector/serde",
+]
