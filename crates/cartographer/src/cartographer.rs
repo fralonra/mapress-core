@@ -208,6 +208,18 @@ impl<B: BackendTrait> Cartographer<B> {
         self.render_data.add_layer(label_layer);
     }
 
+    pub fn render(&self) {
+        for node in &self.rasters {
+            self.backend.render(node);
+        }
+
+        for layer in self.render_data.layers() {
+            for (_, node) in layer.nodes() {
+                self.backend.render(node);
+            }
+        }
+    }
+
     fn clear_data(&mut self) {
         self.rasters.clear();
         self.render_data = RenderData::default();

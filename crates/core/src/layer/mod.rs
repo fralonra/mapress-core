@@ -1,7 +1,7 @@
 mod raster;
 mod vector;
 
-use crate::layer::{raster::RasterLayer, vector::VectorLayer};
+pub use crate::layer::{raster::RasterLayer, vector::VectorLayer};
 
 pub type LayerId = u64;
 
@@ -12,7 +12,6 @@ pub struct Layer {
     pub name: String,
 
     pub visible: bool,
-    pub locked: bool,
     pub opacity: f64,
 
     pub data: LayerData,
@@ -24,7 +23,6 @@ impl Layer {
             id,
             name: "".to_string(),
             visible: true,
-            locked: false,
             opacity: 1.0,
             data: LayerData::Raster(RasterLayer::new(width, height)),
         }
@@ -35,7 +33,6 @@ impl Layer {
             id,
             name: "".to_string(),
             visible: true,
-            locked: false,
             opacity: 1.0,
             data: LayerData::Vector(VectorLayer::default()),
         }

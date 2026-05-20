@@ -10,4 +10,5 @@ mapress_core = { workspace = true }
 skia-safe = { version = "0.97.0", features = ["gl", "svg", "x11"] }
 
 [dev-dependencies]
+env_logger = { workspace = true }
 image = "0.25.10"

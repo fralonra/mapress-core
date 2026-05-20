@@ -9,7 +9,6 @@ use mapress_styles::color::Color;
     serde(default)
 )]
 pub struct Palette {
-    pub name: String,
     pub stops: BTreeSet<PaletteStop>,
 }
 
@@ -18,10 +17,7 @@ impl Default for Palette {
         let mut stops = BTreeSet::new();
         stops.insert(PaletteStop::default());
 
-        Palette {
-            name: "".to_owned(),
-            stops,
-        }
+        Palette { stops }
     }
 }
 

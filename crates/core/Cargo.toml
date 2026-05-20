@@ -5,10 +5,12 @@ edition.workspace = true
 
 [dependencies]
 indexmap = { workspace = true }
+libnoise = "1.2.0"
 mapress_primitives = { workspace = true }
 mapress_raster = { workspace = true }
 mapress_styles = { workspace = true }
 mapress_vector = { workspace = true }
+noise = "0.9.0"
 serde = { workspace = true, optional = true, features = ["derive"] }
 
 [features]

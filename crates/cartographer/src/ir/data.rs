@@ -9,4 +9,8 @@ impl RenderData {
     pub fn add_layer(&mut self, layer: RenderLayer) {
         self.layers.push(layer);
     }
+
+    pub fn layers(&self) -> &[RenderLayer] {
+        &self.layers
+    }
 }

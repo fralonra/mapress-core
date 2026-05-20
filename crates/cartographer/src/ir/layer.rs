@@ -1,7 +1,7 @@
 use std::collections::{HashMap, HashSet};
 
 use aict::{Factory, FactoryBuilder};
-use indexmap::IndexMap;
+use indexmap::{IndexMap, map::Iter};
 use mapress_core::vector::mark::MarkId;
 
 use crate::ir::{NodeId, RenderNode};
@@ -53,6 +53,10 @@ impl RenderLayer {
         for (node_id, node) in other.nodes {
             self.nodes.insert(node_id, node);
         }
+    }
+
+    pub fn nodes(&self) -> Iter<'_, NodeId, RenderNode> {
+        self.nodes.iter()
     }
 
     pub fn remove_nodes(&mut self, mark_id: MarkId) {

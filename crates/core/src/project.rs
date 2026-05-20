@@ -14,7 +14,7 @@ pub struct Project {
 #[derive(Default)]
 #[cfg_attr(feature = "serde", derive(serde::Deserialize, serde::Serialize))]
 pub struct ProjectMeta {
-    pub name: Option<String>,
+    pub name: String,
     pub author: Option<String>,
     pub symbol_sets: BTreeSet<SymbolSetId>,
 }

@@ -6,5 +6,6 @@ edition.workspace = true
 [dependencies]
 aict = "0.2.0"
 indexmap = { workspace = true }
+log = { workspace = true }
 lru = "0.16.3"
 mapress_core = { workspace = true }
