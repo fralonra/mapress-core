@@ -90,7 +90,7 @@ impl SkiaBackend {
         paint.set_anti_alias(true);
         paint.set_stroke_width(1.0);
 
-        let rect = Rect::from_xywh(20.0, 20.0, 50.0, 50.0);
+        let rect = Rect::from_xywh(200.0, 20.0, 50.0, 50.0);
 
         canvas.draw_rect(rect, &paint);
     }

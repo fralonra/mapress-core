@@ -1,12 +1,18 @@
 use std::collections::BTreeMap;
 
-use crate::symbol::{SymbolId, SymbolSetMeta, symbol::Symbol};
+use semver::Version;
+use uuid::Uuid;
 
-pub type SymbolSetId = String;
+use crate::symbol::{SymbolId, symbol::Symbol};
+
+pub type SymbolSetId = Uuid;
 
 #[cfg_attr(feature = "serde", derive(serde::Deserialize, serde::Serialize))]
 pub struct SymbolSet {
-    pub meta: SymbolSetMeta,
+    pub id: SymbolSetId,
+    pub name: String,
+    pub version: Version,
+
     #[serde(with = "map_as_vec")]
     pub data: BTreeMap<SymbolId, Symbol>,
 }
@@ -28,10 +34,6 @@ impl SymbolSet {
     // {
     //     SymbolSet::from_manifest(Manifest::from_path(path)?)
     // }
-
-    pub fn id(&self) -> &SymbolSetId {
-        &self.meta.name
-    }
 
     // pub fn to_manifest(&self) -> Result<Manifest> {
     //     Ok(Manifest {

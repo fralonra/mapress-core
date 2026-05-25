@@ -1,5 +1,6 @@
-use std::collections::BTreeSet;
+use std::collections::{BTreeSet, HashSet};
 
+use mapress_raster::palette::PaletteId;
 use mapress_vector::symbol::SymbolSetId;
 
 use crate::document::Document;
@@ -16,5 +17,7 @@ pub struct Project {
 pub struct ProjectMeta {
     pub name: String,
     pub author: Option<String>,
+
     pub symbol_sets: BTreeSet<SymbolSetId>,
+    pub palettes: HashSet<PaletteId>,
 }

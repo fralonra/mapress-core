@@ -9,6 +9,7 @@ mapress_primitives = { workspace = true }
 mapress_styles = { workspace = true }
 semver = "1.0.28"
 serde = { workspace = true, optional = true, features = ["derive"] }
+uuid = { workspace = true, features = ["v4"] }
 
 [features]
 default = ["serde"]
@@ -18,4 +19,5 @@ serde = [
     "mapress_primitives/serde",
     "mapress_styles/serde",
     "semver/serde",
+    "uuid/serde",
 ]

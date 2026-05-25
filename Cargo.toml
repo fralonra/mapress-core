@@ -19,3 +19,4 @@ mapress_raster = { path = "crates/raster" }
 mapress_styles = { path = "crates/styles" }
 mapress_vector = { path = "crates/vector" }
 serde = "1.0.228"
+uuid = "1.23.1"

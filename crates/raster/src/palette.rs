@@ -1,6 +1,9 @@
 use std::collections::BTreeSet;
 
 use mapress_styles::color::Color;
+use uuid::Uuid;
+
+pub type PaletteId = Uuid;
 
 #[derive(Debug, Clone)]
 #[cfg_attr(
@@ -9,21 +12,32 @@ use mapress_styles::color::Color;
     serde(default)
 )]
 pub struct Palette {
+    pub id: PaletteId,
+    pub name: String,
+    pub desc: String,
+
     pub stops: BTreeSet<PaletteStop>,
 }
 
 impl Default for Palette {
     fn default() -> Self {
+        let id = Uuid::new_v4();
+
         let mut stops = BTreeSet::new();
         stops.insert(PaletteStop::default());
 
-        Palette { stops }
+        Palette {
+            id,
+            name: String::default(),
+            desc: String::default(),
+            stops,
+        }
     }
 }
 
 impl Palette {
     pub fn add_stop(&mut self, stop: PaletteStop) {
-        self.stops.insert(stop);
+        self.stops.replace(stop);
     }
 
     pub fn get_color(&self, value: f64) -> Option<&Color> {

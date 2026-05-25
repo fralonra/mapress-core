@@ -6,7 +6,8 @@ edition.workspace = true
 [dependencies]
 mapress_styles = { workspace = true }
 serde = { workspace = true, optional = true, features = ["derive"] }
+uuid = { workspace = true, features = ["v4"] }
 
 [features]
 default = ["serde"]
-serde = ["dep:serde"]
+serde = ["dep:serde", "uuid/serde"]

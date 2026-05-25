@@ -19,6 +19,7 @@ use crate::{
         create_render_node_point, create_render_node_raster_from_topo,
     },
     ir::{LabelRenderPosition, RenderData, RenderLayer, RenderNode},
+    resources::Resources,
 };
 
 pub struct Cartographer<B: BackendTrait> {
@@ -47,7 +48,7 @@ impl<B: BackendTrait> Cartographer<B> {
         &self.render_data
     }
 
-    pub fn draw(&mut self, document: &Document, symbol_collection: &SymbolCollection) {
+    pub fn draw(&mut self, document: &Document, resources: &Resources) {
         self.clear_data();
 
         let mut point_layer = RenderLayer::default();
@@ -64,13 +65,23 @@ impl<B: BackendTrait> Cartographer<B> {
 
             match &layer.data {
                 LayerData::Raster(layer) => {
+                    let Some(palette) = layer
+                        .palette
+                        .map(|id| resources.palettes.get(&id))
+                        .flatten()
+                    else {
+                        continue;
+                    };
+
                     self.rasters.push(create_render_node_raster_from_topo(
                         Rect::new((0.0, 0.0), (document.size.0 as f64, document.size.1 as f64)),
                         &layer.data,
-                        &layer.palette,
+                        palette,
                     ));
                 }
                 LayerData::Vector(layer) => {
+                    let symbol_collection = &resources.symbol_collection;
+
                     for mark in layer.marks.values() {
                         match &mark.data {
                             MarkData::Point { geo, symbol, label } => {
