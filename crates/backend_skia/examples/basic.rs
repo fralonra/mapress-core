@@ -4,7 +4,10 @@ use mapress_cartographer::{cartographer::Cartographer, resources::Resources};
 use mapress_core::{
     document::Document,
     layer::{Layer, LayerData, RasterLayer},
-    raster::palette::{Palette, PaletteStop},
+    raster::{
+        gradient::{Gradient, GradientFormula},
+        palette::{Palette, PaletteStop, PaletteStopPattern},
+    },
     styles::color::Color,
     vector::symbol::SymbolCollection,
 };
@@ -20,19 +23,35 @@ fn main() {
     let mut palette = Palette::default();
     palette.add_stop(PaletteStop {
         max: 0.0,
-        color: Color::new_rgb(30, 144, 255),
-        border: None,
-    });
-    palette.add_stop(PaletteStop {
-        max: 0.5,
-        color: Color::new_rgb(0, 100, 0),
+        pattern: PaletteStopPattern::Color(Color::new_rgb(30, 144, 255)),
         border: None,
     });
     palette.add_stop(PaletteStop {
         max: 1.0,
-        color: Color::new_rgb(12, 2, 25),
+        pattern: PaletteStopPattern::Gradient(Gradient {
+            max: 1.0,
+            min: 0.0,
+            from: Color::new_rgb(255, 255, 255),
+            to: Color::new_rgb(0, 0, 0),
+            formula: GradientFormula::Linear,
+        }),
         border: None,
     });
+    // palette.add_stop(PaletteStop {
+    //     max: 0.0,
+    //     pattern: PaletteStopPattern::Color(Color::new_rgb(30, 144, 255)),
+    //     border: None,
+    // });
+    // palette.add_stop(PaletteStop {
+    //     max: 0.5,
+    //     pattern: PaletteStopPattern::Color(Color::new_rgb(0, 100, 0)),
+    //     border: None,
+    // });
+    // palette.add_stop(PaletteStop {
+    //     max: 1.0,
+    //     pattern: PaletteStopPattern::Color(Color::new_rgb(12, 2, 25)),
+    //     border: None,
+    // });
 
     if let LayerData::Raster(data) = &mut layer.data {
         data.palette = Some(palette.id);

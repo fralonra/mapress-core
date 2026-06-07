@@ -121,6 +121,11 @@ pub fn create_render_node_raster_from_topo(
             data[index + 1] = color.g;
             data[index + 2] = color.b;
             data[index + 3] = color.a;
+        } else {
+            data[index] = 0;
+            data[index + 1] = 0;
+            data[index + 2] = 0;
+            data[index + 3] = 0;
         }
         index += 4
     }

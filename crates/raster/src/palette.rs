@@ -3,7 +3,22 @@ use std::collections::BTreeSet;
 use mapress_styles::color::Color;
 use uuid::Uuid;
 
+use crate::gradient::Gradient;
+
 pub type PaletteId = Uuid;
+
+#[derive(Debug, Clone, PartialEq)]
+#[cfg_attr(feature = "serde", derive(serde::Deserialize, serde::Serialize))]
+pub enum PaletteStopPattern {
+    Color(Color),
+    Gradient(Gradient),
+}
+
+impl Default for PaletteStopPattern {
+    fn default() -> Self {
+        PaletteStopPattern::Color(Color::default())
+    }
+}
 
 #[derive(Debug, Clone)]
 #[cfg_attr(
@@ -23,14 +38,11 @@ impl Default for Palette {
     fn default() -> Self {
         let id = Uuid::new_v4();
 
-        let mut stops = BTreeSet::new();
-        stops.insert(PaletteStop::default());
-
         Palette {
             id,
             name: String::default(),
             desc: String::default(),
-            stops,
+            stops: BTreeSet::default(),
         }
     }
 }
@@ -40,11 +52,16 @@ impl Palette {
         self.stops.replace(stop);
     }
 
-    pub fn get_color(&self, value: f64) -> Option<&Color> {
+    pub fn get_color(&self, value: f64) -> Option<Color> {
         self.stops
             .iter()
             .find(|stop| value <= stop.max)
-            .map(|stop| &stop.color)
+            .map(|stop| match &stop.pattern {
+                PaletteStopPattern::Color(color) => color.clone(),
+                PaletteStopPattern::Gradient(gradient) => {
+                    gradient.evaluate(value).unwrap_or_default()
+                }
+            })
     }
 
     pub fn remove_stop(&mut self, stop: &PaletteStop) {
@@ -60,7 +77,7 @@ impl Palette {
 )]
 pub struct PaletteStop {
     pub max: f64,
-    pub color: Color,
+    pub pattern: PaletteStopPattern,
     pub border: Option<Color>,
 }
 

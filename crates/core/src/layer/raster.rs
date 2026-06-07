@@ -24,7 +24,7 @@ impl RasterLayer {
         for x in 0..width {
             for y in 0..height {
                 data[x as usize + y as usize * width as usize] =
-                    generator.sample([(x / 5) as f64, (y / 5) as f64]);
+                    generator.sample([x as f64, y as f64]);
             }
         }
 

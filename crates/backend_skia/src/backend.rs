@@ -81,13 +81,19 @@ impl SkiaBackend {
         SkiaBackend { surface }
     }
 
+    pub fn clear(&self) {
+        let mut surface = self.surface.borrow_mut();
+        let canvas = surface.canvas();
+
+        canvas.clear(Color::TRANSPARENT);
+    }
+
     pub fn test(&self) {
         let mut surface = self.surface.borrow_mut();
         let canvas = surface.canvas();
 
-        let mut paint = Paint::default();
+        let mut paint = default_paint();
         paint.set_color(Color::BLACK);
-        paint.set_anti_alias(true);
         paint.set_stroke_width(1.0);
 
         let rect = Rect::from_xywh(200.0, 20.0, 50.0, 50.0);
@@ -122,8 +128,7 @@ impl SkiaBackend {
 
         canvas.save();
 
-        let mut paint = Paint::default();
-
+        let mut paint = default_paint();
         paint.set_path_effect(PathEffect::dash(
             &dash_array.iter().map(|v| *v as f32).collect::<Vec<f32>>(),
             *dash_offset as f32,
@@ -169,7 +174,7 @@ impl SkiaBackend {
                 let mut surface = self.surface.borrow_mut();
                 let canvas = surface.canvas();
 
-                let mut paint = Paint::default();
+                let mut paint = default_paint();
                 paint.set_color(Color::from_rgb(color.r, color.g, color.b));
 
                 canvas.draw_circle(
@@ -219,4 +224,10 @@ impl SkiaBackend {
         let topleft = rect.min();
         canvas.draw_image(image, (topleft.x as f32, topleft.y as f32), None);
     }
+}
+
+fn default_paint() -> Paint {
+    let mut paint = Paint::default();
+    paint.set_anti_alias(false);
+    paint
 }
