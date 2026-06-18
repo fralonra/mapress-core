@@ -7,6 +7,7 @@ use crate::symbol::{SymbolId, symbol::Symbol};
 
 pub type SymbolSetId = Uuid;
 
+#[derive(Debug, Clone)]
 #[cfg_attr(feature = "serde", derive(serde::Deserialize, serde::Serialize))]
 pub struct SymbolSet {
     pub id: SymbolSetId,
@@ -15,6 +16,17 @@ pub struct SymbolSet {
 
     #[serde(with = "map_as_vec")]
     pub data: BTreeMap<SymbolId, Symbol>,
+}
+
+impl Default for SymbolSet {
+    fn default() -> Self {
+        SymbolSet {
+            id: SymbolSetId::new_v4(),
+            name: String::default(),
+            version: Version::new(0, 1, 0),
+            data: BTreeMap::default(),
+        }
+    }
 }
 
 impl SymbolSet {

@@ -21,7 +21,7 @@ impl Layer {
     pub fn new_raster(id: LayerId, width: u16, height: u16) -> Self {
         Layer {
             id,
-            name: "".to_string(),
+            name: String::default(),
             visible: true,
             opacity: 1.0,
             data: LayerData::Raster(RasterLayer::new(width, height)),
@@ -31,7 +31,7 @@ impl Layer {
     pub fn new_vector(id: LayerId) -> Self {
         Layer {
             id,
-            name: "".to_string(),
+            name: String::default(),
             visible: true,
             opacity: 1.0,
             data: LayerData::Vector(VectorLayer::default()),

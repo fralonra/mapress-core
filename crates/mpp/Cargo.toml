@@ -1,0 +1,11 @@
+[package]
+name = "mapress_mpp"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+log = { workspace = true }
+mapress_core = { workspace = true }
+serde = { workspace = true }
+serde-saphyr = "0.0.27"
+thiserror = "2.0.18"

@@ -13,6 +13,7 @@ indexmap = "2.13.1"
 log = "0.4.29"
 mapress_cartographer = { path = "crates/cartographer" }
 mapress_core = { path = "crates/core" }
+mapress_mpp = { path = "crates/mpp" }
 mapress_ports = { path = "crates/ports" }
 mapress_primitives = { path = "crates/primitives" }
 mapress_raster = { path = "crates/raster" }

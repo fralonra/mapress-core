@@ -36,10 +36,8 @@ pub struct Palette {
 
 impl Default for Palette {
     fn default() -> Self {
-        let id = Uuid::new_v4();
-
         Palette {
-            id,
+            id: PaletteId::new_v4(),
             name: String::default(),
             desc: String::default(),
             stops: BTreeSet::default(),

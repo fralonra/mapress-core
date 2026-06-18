@@ -14,6 +14,20 @@ pub enum SymbolStyle {
     Point { elements: Vec<PointElement> },
 }
 
+impl SymbolStyle {
+    pub fn new_block() -> Self {
+        SymbolStyle::Block { elements: vec![] }
+    }
+
+    pub fn new_line() -> Self {
+        SymbolStyle::Line { elements: vec![] }
+    }
+
+    pub fn new_point() -> Self {
+        SymbolStyle::Point { elements: vec![] }
+    }
+}
+
 #[derive(Debug, Clone)]
 #[cfg_attr(feature = "serde", derive(serde::Deserialize, serde::Serialize))]
 pub struct Symbol {
@@ -28,6 +42,36 @@ pub struct Symbol {
 }
 
 impl Symbol {
+    pub fn new_block(id: SymbolId) -> Symbol {
+        Symbol {
+            id,
+            desc: String::default(),
+            long_desc: None,
+            style: SymbolStyle::new_block(),
+            label_style: LabelStyle::default(),
+        }
+    }
+
+    pub fn new_line(id: SymbolId) -> Symbol {
+        Symbol {
+            id,
+            desc: String::default(),
+            long_desc: None,
+            style: SymbolStyle::new_line(),
+            label_style: LabelStyle::default(),
+        }
+    }
+
+    pub fn new_point(id: SymbolId) -> Symbol {
+        Symbol {
+            id,
+            desc: String::default(),
+            long_desc: None,
+            style: SymbolStyle::new_point(),
+            label_style: LabelStyle::default(),
+        }
+    }
+
     pub fn is_block(&self) -> bool {
         matches!(self.style, SymbolStyle::Block { .. })
     }
