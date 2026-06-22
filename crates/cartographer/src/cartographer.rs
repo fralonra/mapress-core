@@ -59,11 +59,21 @@ impl<B: BackendTrait> Cartographer<B> {
         let mut line_layers = BTreeMap::new();
 
         for layer in document.layers.values() {
+            #[cfg(not(feature = "heap_alloc"))]
             if !layer.visible {
                 continue;
             }
+            #[cfg(feature = "heap_alloc")]
+            if !layer.read().visible {
+                continue;
+            }
 
-            match &layer.data {
+            #[cfg(not(feature = "heap_alloc"))]
+            let layer_data = &layer.data;
+            #[cfg(feature = "heap_alloc")]
+            let layer_data = &layer.read().data;
+
+            match layer_data {
                 LayerData::Raster(layer) => {
                     let Some(palette) = layer
                         .palette
@@ -72,6 +82,9 @@ impl<B: BackendTrait> Cartographer<B> {
                     else {
                         continue;
                     };
+
+                    #[cfg(feature = "heap_alloc")]
+                    let palette = &palette.read();
 
                     self.rasters.push(create_render_node_raster_from_topo(
                         Rect::new((0.0, 0.0), (document.size.0 as f64, document.size.1 as f64)),
@@ -89,6 +102,9 @@ impl<B: BackendTrait> Cartographer<B> {
                                     .as_ref()
                                     .and_then(|symbol| symbol_collection.find_symbol(symbol))
                                 {
+                                    #[cfg(feature = "heap_alloc")]
+                                    let symbol = &symbol.read();
+
                                     if let SymbolStyle::Point { elements } = &symbol.style {
                                         for element in elements {
                                             point_layer.add_node(
@@ -130,6 +146,10 @@ impl<B: BackendTrait> Cartographer<B> {
                                         RenderLayer::default(),
                                         RenderLayer::default(),
                                     ));
+
+                                    #[cfg(feature = "heap_alloc")]
+                                    let symbol = &symbol.read();
+
                                     if let SymbolStyle::Line { elements } = &symbol.style {
                                         for element in elements {
                                             let (stroke_nodes, fill_nodes) =
@@ -160,6 +180,9 @@ impl<B: BackendTrait> Cartographer<B> {
                                     .as_ref()
                                     .and_then(|symbol| symbol_collection.find_symbol(symbol))
                                 {
+                                    #[cfg(feature = "heap_alloc")]
+                                    let symbol = &symbol.read();
+
                                     if let SymbolStyle::Block { elements } = &symbol.style {
                                         for element in elements {
                                             block_layer.add_nodes(
@@ -336,6 +359,9 @@ impl<B: BackendTrait> Cartographer<B> {
                     .as_ref()
                     .and_then(|symbol| symbol_collection.find_symbol(symbol))
                 {
+                    #[cfg(feature = "heap_alloc")]
+                    let symbol = &symbol.read();
+
                     if let SymbolStyle::Point { elements } = &symbol.style {
                         for element in elements {
                             nodes.push(create_render_node_point(geo, &element));
@@ -359,6 +385,9 @@ impl<B: BackendTrait> Cartographer<B> {
                     .as_ref()
                     .and_then(|symbol| symbol_collection.find_symbol(symbol))
                 {
+                    #[cfg(feature = "heap_alloc")]
+                    let symbol = &symbol.read();
+
                     if let SymbolStyle::Line { elements } = &symbol.style {
                         for element in elements {
                             let (mut stroke_nodes, mut fill_nodes) =
@@ -385,6 +414,9 @@ impl<B: BackendTrait> Cartographer<B> {
                     .as_ref()
                     .and_then(|symbol| symbol_collection.find_symbol(symbol))
                 {
+                    #[cfg(feature = "heap_alloc")]
+                    let symbol = &symbol.read();
+
                     if let SymbolStyle::Block { elements } = &symbol.style {
                         for element in elements {
                             nodes.append(&mut create_render_node_block(geo, &element));

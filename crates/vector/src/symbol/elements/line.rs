@@ -1,4 +1,3 @@
-use defaulted::Defaulted;
 use mapress_styles::{
     fill::Fill,
     line::{LineCap, LineJoin},
@@ -14,23 +13,50 @@ use crate::symbol::elements::PointElement;
     serde(default)
 )]
 pub struct LineElement {
-    #[serde(skip_serializing_if = "Defaulted::is_defaulted")]
+    #[cfg_attr(
+        feature = "serde",
+        serde(skip_serializing_if = "defaulted::Defaulted::is_defaulted")
+    )]
     pub dash_array: Vec<f64>,
-    #[serde(skip_serializing_if = "Defaulted::is_defaulted")]
+    #[cfg_attr(
+        feature = "serde",
+        serde(skip_serializing_if = "defaulted::Defaulted::is_defaulted")
+    )]
     pub dash_offset: f64,
-    #[serde(skip_serializing_if = "Defaulted::is_defaulted")]
+    #[cfg_attr(
+        feature = "serde",
+        serde(skip_serializing_if = "defaulted::Defaulted::is_defaulted")
+    )]
     pub fill: Option<Fill>,
-    #[serde(skip_serializing_if = "Defaulted::is_defaulted")]
+    #[cfg_attr(
+        feature = "serde",
+        serde(skip_serializing_if = "defaulted::Defaulted::is_defaulted")
+    )]
     pub line_cap: LineCap,
-    #[serde(skip_serializing_if = "Defaulted::is_defaulted")]
+    #[cfg_attr(
+        feature = "serde",
+        serde(skip_serializing_if = "defaulted::Defaulted::is_defaulted")
+    )]
     pub line_join: LineJoin,
-    #[serde(skip_serializing_if = "Defaulted::is_defaulted")]
+    #[cfg_attr(
+        feature = "serde",
+        serde(skip_serializing_if = "defaulted::Defaulted::is_defaulted")
+    )]
     pub joint_style: Option<PointElement>,
-    #[serde(skip_serializing_if = "Defaulted::is_defaulted")]
+    #[cfg_attr(
+        feature = "serde",
+        serde(skip_serializing_if = "defaulted::Defaulted::is_defaulted")
+    )]
     pub stroke: Option<Stroke>,
-    #[serde(skip_serializing_if = "Defaulted::is_defaulted")]
+    #[cfg_attr(
+        feature = "serde",
+        serde(skip_serializing_if = "defaulted::Defaulted::is_defaulted")
+    )]
     pub stroke_width: f64,
-    #[serde(skip_serializing_if = "Defaulted::is_defaulted")]
+    #[cfg_attr(
+        feature = "serde",
+        serde(skip_serializing_if = "defaulted::Defaulted::is_defaulted")
+    )]
     pub width: f64,
 }
 

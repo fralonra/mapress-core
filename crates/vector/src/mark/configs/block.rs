@@ -5,8 +5,14 @@ use mapress_styles::color::Color;
 #[derive(Debug, Clone, Default, Defaulted)]
 #[cfg_attr(feature = "serde", derive(serde::Deserialize, serde::Serialize))]
 pub struct BlockConfig {
-    #[serde(skip_serializing_if = "Defaulted::is_defaulted")]
+    #[cfg_attr(
+        feature = "serde",
+        serde(skip_serializing_if = "Defaulted::is_defaulted")
+    )]
     pub custom_fill_color: Option<Color>,
-    #[serde(skip_serializing_if = "Defaulted::is_defaulted")]
+    #[cfg_attr(
+        feature = "serde",
+        serde(skip_serializing_if = "Defaulted::is_defaulted")
+    )]
     pub custom_pattern_spawn_points: Vec<Point>,
 }

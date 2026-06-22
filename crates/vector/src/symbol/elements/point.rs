@@ -1,4 +1,3 @@
-use defaulted::Defaulted;
 use mapress_styles::pattern::Pattern;
 
 #[derive(Debug, Clone, Default)]
@@ -8,6 +7,9 @@ use mapress_styles::pattern::Pattern;
     serde(default)
 )]
 pub struct PointElement {
-    #[serde(skip_serializing_if = "Defaulted::is_defaulted")]
+    #[cfg_attr(
+        feature = "serde",
+        serde(skip_serializing_if = " defaulted::Defaulted::is_defaulted")
+    )]
     pub pattern: Pattern,
 }

@@ -5,9 +5,19 @@ use mapress_core::{
     vector::symbol::{SymbolCollection, SymbolSet},
 };
 
+#[cfg(not(feature = "heap_alloc"))]
+type PaletteItem = Palette;
+#[cfg(feature = "heap_alloc")]
+type PaletteItem = std::sync::Arc<parking_lot::RwLock<Palette>>;
+
+#[cfg(not(feature = "heap_alloc"))]
+type SymbolSetItem = SymbolSet;
+#[cfg(feature = "heap_alloc")]
+type SymbolSetItem = std::sync::Arc<parking_lot::RwLock<SymbolSet>>;
+
 pub struct Resources {
     pub(crate) symbol_collection: SymbolCollection,
-    pub(crate) palettes: BTreeMap<PaletteId, Palette>,
+    pub(crate) palettes: BTreeMap<PaletteId, PaletteItem>,
 }
 
 impl Default for Resources {
@@ -20,11 +30,14 @@ impl Default for Resources {
 }
 
 impl Resources {
-    pub fn add_palette(&mut self, palette: Palette) {
+    pub fn add_palette(&mut self, palette: PaletteItem) {
+        #[cfg(not(feature = "heap_alloc"))]
         self.palettes.insert(palette.id, palette);
+        #[cfg(feature = "heap_alloc")]
+        self.palettes.insert(palette.read().id, palette.clone());
     }
 
-    pub fn add_symbol_set(&mut self, symbol_set: SymbolSet) {
+    pub fn add_symbol_set(&mut self, symbol_set: SymbolSetItem) {
         self.symbol_collection.load_symbol_set(symbol_set);
     }
 }

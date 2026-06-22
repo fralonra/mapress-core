@@ -5,6 +5,11 @@ use uuid::Uuid;
 
 use crate::gradient::Gradient;
 
+#[cfg(not(feature = "heap_alloc"))]
+type PaletteStopItem = PaletteStop;
+#[cfg(feature = "heap_alloc")]
+type PaletteStopItem = std::sync::Arc<PaletteStop>;
+
 pub type PaletteId = Uuid;
 
 #[derive(Debug, Clone, PartialEq)]
@@ -31,7 +36,7 @@ pub struct Palette {
     pub name: String,
     pub desc: String,
 
-    pub stops: BTreeSet<PaletteStop>,
+    pub stops: BTreeSet<PaletteStopItem>,
 }
 
 impl Default for Palette {
@@ -47,7 +52,10 @@ impl Default for Palette {
 
 impl Palette {
     pub fn add_stop(&mut self, stop: PaletteStop) {
+        #[cfg(not(feature = "heap_alloc"))]
         self.stops.replace(stop);
+        #[cfg(feature = "heap_alloc")]
+        self.stops.replace(std::sync::Arc::new(stop));
     }
 
     pub fn get_color(&self, value: f64) -> Option<Color> {
@@ -62,7 +70,7 @@ impl Palette {
             })
     }
 
-    pub fn remove_stop(&mut self, stop: &PaletteStop) {
+    pub fn remove_stop(&mut self, stop: &PaletteStopItem) {
         self.stops.remove(stop);
     }
 }

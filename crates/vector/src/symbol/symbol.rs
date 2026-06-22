@@ -1,4 +1,3 @@
-use defaulted::Defaulted;
 use mapress_styles::label::LabelStyle;
 
 use crate::symbol::{BlockElement, LineElement, PointElement, SymbolSetId};
@@ -7,7 +6,7 @@ pub type SymbolId = u64;
 
 #[derive(Debug, Clone)]
 #[cfg_attr(feature = "serde", derive(serde::Deserialize, serde::Serialize))]
-#[serde(tag = "type")]
+#[cfg_attr(feature = "serde", serde(tag = "type"))]
 pub enum SymbolStyle {
     Block { elements: Vec<BlockElement> },
     Line { elements: Vec<LineElement> },
@@ -33,11 +32,17 @@ impl SymbolStyle {
 pub struct Symbol {
     pub id: SymbolId,
     pub desc: String,
-    #[serde(skip_serializing_if = "Defaulted::is_defaulted")]
+    #[cfg_attr(
+        feature = "serde",
+        serde(skip_serializing_if = "defaulted::Defaulted::is_defaulted")
+    )]
     pub long_desc: Option<String>,
-    #[serde(flatten)]
+    #[cfg_attr(feature = "serde", serde(flatten))]
     pub style: SymbolStyle,
-    #[serde(skip_serializing_if = "Defaulted::is_defaulted")]
+    #[cfg_attr(
+        feature = "serde",
+        serde(skip_serializing_if = "defaulted::Defaulted::is_defaulted")
+    )]
     pub label_style: LabelStyle,
 }
 

@@ -9,3 +9,7 @@ indexmap = { workspace = true }
 log = { workspace = true }
 lru = "0.16.3"
 mapress_core = { workspace = true }
+parking_lot = { workspace = true, optional = true }
+
+[features]
+heap_alloc = ["dep:parking_lot", "mapress_core/heap_alloc"]

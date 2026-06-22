@@ -1,4 +1,3 @@
-use defaulted::Defaulted;
 use mapress_primitives::{Line, Point, Polygon};
 
 use crate::{
@@ -20,28 +19,52 @@ pub struct Mark {
 pub enum MarkData {
     Block {
         geo: Polygon,
-        #[serde(skip_serializing_if = "Defaulted::is_defaulted")]
+        #[cfg_attr(
+            feature = "serde",
+            serde(skip_serializing_if = "defaulted::Defaulted::is_defaulted")
+        )]
         symbol: Option<SymbolRef>,
-        #[serde(skip_serializing_if = "Defaulted::is_defaulted")]
+        #[cfg_attr(
+            feature = "serde",
+            serde(skip_serializing_if = "defaulted::Defaulted::is_defaulted")
+        )]
         config: Option<BlockConfig>,
-        #[serde(skip_serializing_if = "Defaulted::is_defaulted")]
+        #[cfg_attr(
+            feature = "serde",
+            serde(skip_serializing_if = "defaulted::Defaulted::is_defaulted")
+        )]
         label: Option<Label>,
     },
     Label(Label),
     Line {
         geo: Line,
-        #[serde(skip_serializing_if = "Defaulted::is_defaulted")]
+        #[cfg_attr(
+            feature = "serde",
+            serde(skip_serializing_if = "defaulted::Defaulted::is_defaulted")
+        )]
         symbol: Option<SymbolRef>,
-        #[serde(skip_serializing_if = "Defaulted::is_defaulted")]
+        #[cfg_attr(
+            feature = "serde",
+            serde(skip_serializing_if = "defaulted::Defaulted::is_defaulted")
+        )]
         config: Option<LineConfig>,
-        #[serde(skip_serializing_if = "Defaulted::is_defaulted")]
+        #[cfg_attr(
+            feature = "serde",
+            serde(skip_serializing_if = "defaulted::Defaulted::is_defaulted")
+        )]
         label: Option<Label>,
     },
     Point {
         geo: Point,
-        #[serde(skip_serializing_if = "Defaulted::is_defaulted")]
+        #[cfg_attr(
+            feature = "serde",
+            serde(skip_serializing_if = "defaulted::Defaulted::is_defaulted")
+        )]
         symbol: Option<SymbolRef>,
-        #[serde(skip_serializing_if = "Defaulted::is_defaulted")]
+        #[cfg_attr(
+            feature = "serde",
+            serde(skip_serializing_if = "defaulted::Defaulted::is_defaulted")
+        )]
         label: Option<Label>,
     },
 }

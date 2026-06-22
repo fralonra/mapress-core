@@ -19,5 +19,6 @@ mapress_primitives = { path = "crates/primitives" }
 mapress_raster = { path = "crates/raster" }
 mapress_styles = { path = "crates/styles" }
 mapress_vector = { path = "crates/vector" }
+parking_lot = "0.12.5"
 serde = "1.0.228"
 uuid = "1.23.1"

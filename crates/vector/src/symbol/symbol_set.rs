@@ -5,6 +5,11 @@ use uuid::Uuid;
 
 use crate::symbol::{SymbolId, symbol::Symbol};
 
+#[cfg(not(feature = "heap_alloc"))]
+pub(crate) type SymbolItem = Symbol;
+#[cfg(feature = "heap_alloc")]
+pub(crate) type SymbolItem = std::sync::Arc<parking_lot::RwLock<Symbol>>;
+
 pub type SymbolSetId = Uuid;
 
 #[derive(Debug, Clone)]
@@ -14,8 +19,8 @@ pub struct SymbolSet {
     pub name: String,
     pub version: Version,
 
-    #[serde(with = "map_as_vec")]
-    pub data: BTreeMap<SymbolId, Symbol>,
+    #[cfg_attr(feature = "serde", serde(with = "map_as_vec"))]
+    pub data: BTreeMap<SymbolId, SymbolItem>,
 }
 
 impl Default for SymbolSet {
@@ -64,7 +69,10 @@ mod map_as_vec {
 
     use crate::symbol::{Symbol, SymbolId};
 
-    pub fn serialize<S>(map: &BTreeMap<SymbolId, Symbol>, serializer: S) -> Result<S::Ok, S::Error>
+    pub fn serialize<S>(
+        map: &BTreeMap<SymbolId, super::SymbolItem>,
+        serializer: S,
+    ) -> Result<S::Ok, S::Error>
     where
         S: serde::Serializer,
     {
@@ -75,11 +83,26 @@ mod map_as_vec {
         seq.end()
     }
 
-    pub fn deserialize<'de, D>(deserializer: D) -> Result<BTreeMap<SymbolId, Symbol>, D::Error>
+    pub fn deserialize<'de, D>(
+        deserializer: D,
+    ) -> Result<BTreeMap<SymbolId, super::SymbolItem>, D::Error>
     where
         D: serde::Deserializer<'de>,
     {
         let vec: Vec<Symbol> = Vec::deserialize(deserializer)?;
-        Ok(vec.into_iter().map(|symbol| (symbol.id, symbol)).collect())
+
+        #[cfg(not(feature = "heap_alloc"))]
+        return Ok(vec.into_iter().map(|symbol| (symbol.id, symbol)).collect());
+
+        #[cfg(feature = "heap_alloc")]
+        return Ok(vec
+            .into_iter()
+            .map(|symbol| {
+                (
+                    symbol.id,
+                    std::sync::Arc::new(parking_lot::RwLock::new(symbol)),
+                )
+            })
+            .collect());
     }
 }

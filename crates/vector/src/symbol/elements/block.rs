@@ -1,4 +1,3 @@
-use defaulted::Defaulted;
 use mapress_styles::{fill::Fill, pattern::PatternExtendRule};
 
 use crate::symbol::elements::LineElement;
@@ -10,10 +9,19 @@ use crate::symbol::elements::LineElement;
     serde(default)
 )]
 pub struct BlockElement {
-    #[serde(skip_serializing_if = "Defaulted::is_defaulted")]
+    #[cfg_attr(
+        feature = "serde",
+        serde(skip_serializing_if = "defaulted::Defaulted::is_defaulted")
+    )]
     pub extend_rule: PatternExtendRule,
-    #[serde(skip_serializing_if = "Defaulted::is_defaulted")]
+    #[cfg_attr(
+        feature = "serde",
+        serde(skip_serializing_if = "defaulted::Defaulted::is_defaulted")
+    )]
     pub fill: Option<Fill>,
-    #[serde(skip_serializing_if = "Defaulted::is_defaulted")]
+    #[cfg_attr(
+        feature = "serde",
+        serde(skip_serializing_if = "defaulted::Defaulted::is_defaulted")
+    )]
     pub stroke: Vec<LineElement>,
 }
