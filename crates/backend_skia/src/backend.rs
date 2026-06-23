@@ -185,8 +185,9 @@ impl SkiaBackend {
             }
             pattern::Pattern::Svg {
                 source,
-                size,
                 pivot,
+                width,
+                height,
             } => {
                 let Ok(dom) = Dom::from_str(source, FontMgr::empty()) else {
                     log::warn!("Failed to parse SVG source: {}", source);

@@ -1,4 +1,9 @@
+#[cfg(feature = "heap_alloc")]
+use std::sync::Arc;
+
 use mapress_styles::label::LabelStyle;
+#[cfg(feature = "heap_alloc")]
+use parking_lot::RwLock;
 
 use crate::symbol::{BlockElement, LineElement, PointElement, SymbolSetId};
 
@@ -8,9 +13,24 @@ pub type SymbolId = u64;
 #[cfg_attr(feature = "serde", derive(serde::Deserialize, serde::Serialize))]
 #[cfg_attr(feature = "serde", serde(tag = "type"))]
 pub enum SymbolStyle {
+    #[cfg(not(feature = "heap_alloc"))]
     Block { elements: Vec<BlockElement> },
+    #[cfg(feature = "heap_alloc")]
+    Block {
+        elements: Vec<Arc<RwLock<BlockElement>>>,
+    },
+    #[cfg(not(feature = "heap_alloc"))]
     Line { elements: Vec<LineElement> },
+    #[cfg(feature = "heap_alloc")]
+    Line {
+        elements: Vec<Arc<RwLock<LineElement>>>,
+    },
+    #[cfg(not(feature = "heap_alloc"))]
     Point { elements: Vec<PointElement> },
+    #[cfg(feature = "heap_alloc")]
+    Point {
+        elements: Vec<Arc<RwLock<PointElement>>>,
+    },
 }
 
 impl SymbolStyle {

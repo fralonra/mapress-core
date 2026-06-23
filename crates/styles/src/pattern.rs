@@ -22,8 +22,9 @@ pub enum Pattern {
     },
     Svg {
         source: String,
-        size: Rect,
         pivot: Point,
+        width: f64,
+        height: f64,
     },
 }
 

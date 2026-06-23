@@ -107,8 +107,11 @@ impl<B: BackendTrait> Cartographer<B> {
 
                                     if let SymbolStyle::Point { elements } = &symbol.style {
                                         for element in elements {
+                                            #[cfg(feature = "heap_alloc")]
+                                            let element = &element.read();
+
                                             point_layer.add_node(
-                                                create_render_node_point(&geo, &element),
+                                                create_render_node_point(&geo, element),
                                                 mark.id,
                                             );
                                         }
@@ -152,8 +155,11 @@ impl<B: BackendTrait> Cartographer<B> {
 
                                     if let SymbolStyle::Line { elements } = &symbol.style {
                                         for element in elements {
+                                            #[cfg(feature = "heap_alloc")]
+                                            let element = &element.read();
+
                                             let (stroke_nodes, fill_nodes) =
-                                                create_render_node_line(&geo, &element);
+                                                create_render_node_line(&geo, element);
 
                                             layers.0.add_nodes(stroke_nodes, mark.id);
                                             layers.1.add_nodes(fill_nodes, mark.id);
@@ -185,8 +191,11 @@ impl<B: BackendTrait> Cartographer<B> {
 
                                     if let SymbolStyle::Block { elements } = &symbol.style {
                                         for element in elements {
+                                            #[cfg(feature = "heap_alloc")]
+                                            let element = &element.read();
+
                                             block_layer.add_nodes(
-                                                create_render_node_block(&geo, &element),
+                                                create_render_node_block(&geo, element),
                                                 mark.id,
                                             );
                                         }
@@ -364,7 +373,10 @@ impl<B: BackendTrait> Cartographer<B> {
 
                     if let SymbolStyle::Point { elements } = &symbol.style {
                         for element in elements {
-                            nodes.push(create_render_node_point(geo, &element));
+                            #[cfg(feature = "heap_alloc")]
+                            let element = &element.read();
+
+                            nodes.push(create_render_node_point(geo, element));
                         }
                     }
 
@@ -390,8 +402,11 @@ impl<B: BackendTrait> Cartographer<B> {
 
                     if let SymbolStyle::Line { elements } = &symbol.style {
                         for element in elements {
+                            #[cfg(feature = "heap_alloc")]
+                            let element = &element.read();
+
                             let (mut stroke_nodes, mut fill_nodes) =
-                                create_render_node_line(&geo, &element);
+                                create_render_node_line(&geo, element);
                             nodes.append(&mut stroke_nodes);
                             nodes.append(&mut fill_nodes);
                         }
@@ -419,7 +434,10 @@ impl<B: BackendTrait> Cartographer<B> {
 
                     if let SymbolStyle::Block { elements } = &symbol.style {
                         for element in elements {
-                            nodes.append(&mut create_render_node_block(geo, &element));
+                            #[cfg(feature = "heap_alloc")]
+                            let element = &element.read();
+
+                            nodes.append(&mut create_render_node_block(geo, element));
                         }
                     }
 
