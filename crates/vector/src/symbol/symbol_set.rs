@@ -34,33 +34,6 @@ impl Default for SymbolSet {
     }
 }
 
-impl SymbolSet {
-    // pub fn from_manifest(manifest: Manifest) -> Result<Self> {
-    //     Ok(Self {
-    //         meta: SymbolSetMeta {
-    //             name: manifest.name,
-    //             version: Version::parse(&manifest.version)?,
-    //         },
-    //         data: manifest.symbols,
-    //     })
-    // }
-
-    // pub fn from_path<P>(path: P) -> Result<Self>
-    // where
-    //     P: AsRef<Path>,
-    // {
-    //     SymbolSet::from_manifest(Manifest::from_path(path)?)
-    // }
-
-    // pub fn to_manifest(&self) -> Result<Manifest> {
-    //     Ok(Manifest {
-    //         name: self.meta.name.clone(),
-    //         version: self.meta.version.to_string(),
-    //         symbols: self.data.clone(),
-    //     })
-    // }
-}
-
 #[cfg(feature = "serde")]
 mod map_as_vec {
     use std::collections::BTreeMap;

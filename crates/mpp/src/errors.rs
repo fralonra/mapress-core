@@ -6,10 +6,8 @@ pub enum Error {
     InvalidFileName(String),
     #[error(transparent)]
     Io(#[from] std::io::Error),
-    // #[error(transparent)]
-    // Rmp(#[from] rmp_serde::encode::Error),
     #[error(transparent)]
-    Ser(#[from] serde_saphyr::ser::Error),
+    RmpEncode(#[from] rmp_serde::encode::Error),
     #[error(transparent)]
-    Yaml(#[from] serde_saphyr::Error),
+    RmpDecode(#[from] rmp_serde::decode::Error),
 }

@@ -10,7 +10,7 @@ where
     T: Serialize,
 {
     let mut file = File::create(&path)?;
-    file.write_all(serde_saphyr::to_string(data)?.as_bytes())?;
+    file.write_all(&rmp_serde::to_vec(data)?)?;
 
     log::info!(
         "Successful writing data: {}",

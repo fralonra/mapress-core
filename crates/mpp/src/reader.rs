@@ -10,7 +10,7 @@ where
     T: DeserializeOwned + 'static,
 {
     let file = File::open(&path)?;
-    let data = serde_saphyr::from_reader(BufReader::new(file))?;
+    let data = rmp_serde::from_read(BufReader::new(file))?;
 
     log::info!(
         "Successful reading data: {}",
