@@ -1,26 +1,33 @@
 use std::collections::{HashMap, HashSet};
 
-use aict::{Factory, FactoryBuilder};
-use indexmap::{IndexMap, map::Iter};
-use mapress_core::vector::mark::MarkId;
+// use aict::{Factory, FactoryBuilder};
+// use geo::BoundingRect;
+// use indexmap::{IndexMap, map::Iter};
+use mapress_core::{primitives::Rect, vector::mark::MarkId};
 
-use crate::ir::{NodeId, RenderNode};
+use crate::{
+    // common::get_bounding_box,
+    // font_manager::FontManager,
+    ir::{NodeId, RenderNode},
+};
 
 pub struct RenderLayer {
-    id_factory: Factory<NodeId>,
+    // id_factory: Factory<NodeId>,
 
-    nodes: IndexMap<NodeId, RenderNode>,
-    mark_node_map: HashMap<MarkId, HashSet<NodeId>>,
+    // bboxes: HashMap<MarkId, Rect>,
+    // nodes: IndexMap<NodeId, RenderNode>,
+    nodes: HashMap<MarkId, Vec<RenderNode>>,
 }
 
 impl Default for RenderLayer {
     fn default() -> Self {
-        let id_factory = FactoryBuilder::new().rewind(true).build();
+        // let id_factory = FactoryBuilder::new().rewind(true).build();
 
         RenderLayer {
-            id_factory,
-            nodes: IndexMap::default(),
-            mark_node_map: HashMap::default(),
+            // id_factory,
+            // bboxes: HashMap::default(),
+            // nodes: IndexMap::default(),
+            nodes: HashMap::default(),
         }
     }
 }
@@ -28,44 +35,64 @@ impl Default for RenderLayer {
 impl RenderLayer {
     pub fn add_node(&mut self, render_node: RenderNode, mark_id: MarkId) {
         // TODO: handle limit reached
-        let node_id = self.id_factory.next().unwrap();
+        // let node_id = self.id_factory.next().unwrap();
 
-        let node_set = self.mark_node_map.entry(mark_id).or_default();
-        node_set.insert(node_id);
+        let nodes = self.nodes.entry(mark_id).or_default();
+        nodes.push(render_node);
 
-        self.nodes.insert(node_id, render_node);
+        // self.bboxes.insert(mark_id, bounds);
+        // self.nodes.insert(node_id, render_node);
     }
 
-    pub fn add_nodes(&mut self, render_nodes: Vec<RenderNode>, mark_id: MarkId) {
-        for node in render_nodes {
-            self.add_node(node, mark_id);
+    pub fn add_nodes<I>(&mut self, nodes: I, mark_id: MarkId)
+    where
+        I: IntoIterator<Item = RenderNode>,
+    {
+        for render_node in nodes.into_iter() {
+            self.add_node(render_node, mark_id);
         }
     }
 
+    pub fn clear(&mut self) {
+        // self.id_factory.reset();
+        self.nodes.clear();
+        // self.mark_node_map.clear();
+    }
+
+    // pub fn get_bounds(&self, mark_id: MarkId) -> Option<&Rect> {
+    //     self.bboxes.get(&mark_id)
+    // }
+
+    // pub fn get_nodes(&self, mark_id: MarkId) -> impl Iterator<Item = &RenderNode> {
+    //     self.mark_node_map
+    //         .get(&mark_id)
+    //         .into_iter()
+    //         .flat_map(|nodes| nodes.into_iter())
+    //         .filter_map(|id| self.nodes.get(id))
+    // }
+
     pub fn merge(&mut self, other: RenderLayer) {
-        for (mark_id, mut node_set) in other.mark_node_map {
-            let set = self.mark_node_map.entry(mark_id).or_default();
-            for node_id in node_set.drain() {
-                set.insert(node_id);
+        for (mark_id, nodes) in other.nodes {
+            let list = self.nodes.entry(mark_id).or_default();
+            for node in nodes {
+                list.push(node);
             }
         }
 
-        for (node_id, node) in other.nodes {
-            self.nodes.insert(node_id, node);
-        }
+        // for (node_id, node) in other.nodes {
+        //     self.nodes.insert(node_id, node);
+        // }
     }
 
-    pub fn nodes(&self) -> Iter<'_, NodeId, RenderNode> {
+    pub fn nodes(&self) -> impl Iterator<Item = (&MarkId, &Vec<RenderNode>)> {
         self.nodes.iter()
     }
 
     pub fn remove_nodes(&mut self, mark_id: MarkId) {
-        let Some(node_set) = self.mark_node_map.remove(&mark_id) else {
-            return;
-        };
+        self.nodes.remove(&mark_id);
 
-        for node_id in node_set {
-            self.nodes.swap_remove(&node_id);
-        }
+        // for node_id in node_set {
+        //     self.nodes.swap_remove(&node_id);
+        // }
     }
 }

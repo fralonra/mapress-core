@@ -14,6 +14,52 @@ pub struct Mark {
     pub data: MarkData,
 }
 
+impl Mark {
+    pub fn new_block(id: MarkId, geo: Polygon) -> Self {
+        Mark {
+            id,
+            data: MarkData::new_block(geo),
+        }
+    }
+
+    pub fn new_label(id: MarkId, label: Label) -> Self {
+        Mark {
+            id,
+            data: MarkData::new_label(label),
+        }
+    }
+
+    pub fn new_line(id: MarkId, geo: Line) -> Self {
+        Mark {
+            id,
+            data: MarkData::new_line(geo),
+        }
+    }
+
+    pub fn new_point(id: MarkId, geo: Point) -> Self {
+        Mark {
+            id,
+            data: MarkData::new_point(geo),
+        }
+    }
+
+    pub fn is_block(&self) -> bool {
+        matches!(self.data, MarkData::Block { .. })
+    }
+
+    pub fn is_label(&self) -> bool {
+        matches!(self.data, MarkData::Label(_))
+    }
+
+    pub fn is_line(&self) -> bool {
+        matches!(self.data, MarkData::Line { .. })
+    }
+
+    pub fn is_point(&self) -> bool {
+        matches!(self.data, MarkData::Point { .. })
+    }
+}
+
 #[derive(Debug, Clone)]
 #[cfg_attr(feature = "serde", derive(serde::Deserialize, serde::Serialize))]
 pub enum MarkData {

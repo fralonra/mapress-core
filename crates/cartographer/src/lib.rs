@@ -1,5 +1,6 @@
 pub mod backend;
 pub mod cartographer;
-pub mod common;
+mod common;
+pub mod hit_test;
 pub mod ir;
 pub mod resources;

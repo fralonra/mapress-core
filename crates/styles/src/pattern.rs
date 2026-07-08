@@ -1,5 +1,5 @@
 use defaulted::Defaulted;
-use mapress_primitives::{Point, Rect};
+use mapress_primitives::Point;
 
 use crate::color::Color;
 

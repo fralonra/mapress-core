@@ -11,8 +11,8 @@ use mapress_core::{
     styles::{fill, line, pattern},
 };
 use skia_safe::{
-    AlphaType, Color, ColorType, Data, FontMgr, ImageInfo, Paint, PaintCap, PaintJoin, PathEffect,
-    Rect, Surface, images, surfaces::raster_n32_premul, svg::Dom,
+    AlphaType, Color, ColorType, Data, FontMgr, ImageInfo, Paint, PaintCap, PaintJoin, Path,
+    PathBuilder, PathEffect, Point, Rect, Surface, images, surfaces::raster_n32_premul, svg::Dom,
 };
 
 pub struct SkiaBackend {
@@ -23,11 +23,11 @@ unsafe impl Send for SkiaBackend {}
 unsafe impl Sync for SkiaBackend {}
 
 impl BackendTrait for SkiaBackend {
-    fn bounding_box(&self, nodes: Vec<RenderNode>) -> primitives::Rect {
-        todo!()
-    }
+    // fn bounding_box(&self, node: &RenderNode) -> primitives::Rect {
+    //     todo!()
+    // }
 
-    fn render(&self, node: &RenderNode) {
+    fn render(&self, node: &RenderNode) -> Option<primitives::Rect> {
         match node {
             RenderNode::Point(node) => self.render_point(node),
             RenderNode::Line(node) => self.render_line(node),
@@ -35,6 +35,12 @@ impl BackendTrait for SkiaBackend {
             RenderNode::Label(node) => self.render_label(node),
             RenderNode::Raster(node) => self.render_raster(node),
         }
+        .map(|bounds| {
+            primitives::Rect::new(
+                primitives::Point::new(bounds.left as f64, bounds.top as f64),
+                primitives::Point::new(bounds.right as f64, bounds.bottom as f64),
+            )
+        })
     }
 
     fn snapshot(&self, bounds: Option<primitives::Rect>) -> Option<Vec<u8>> {
@@ -88,82 +94,46 @@ impl SkiaBackend {
         canvas.clear(Color::TRANSPARENT);
     }
 
-    pub fn test(&self) {
-        let mut surface = self.surface.borrow_mut();
-        let canvas = surface.canvas();
-
-        let mut paint = default_paint();
-        paint.set_color(Color::BLACK);
-        paint.set_stroke_width(1.0);
-
-        let rect = Rect::from_xywh(200.0, 20.0, 50.0, 50.0);
-
-        canvas.draw_rect(rect, &paint);
-    }
-
-    fn render_block(&self, node: &BlockNode) {
+    fn render_block(&self, node: &BlockNode) -> Option<Rect> {
         todo!()
     }
 
-    fn render_label(&self, node: &LabelNode) {
+    fn render_label(&self, node: &LabelNode) -> Option<Rect> {
         todo!()
     }
 
-    fn render_line(&self, node: &LineNode) {
-        let LineNode {
-            path,
-            style:
-                LineStyle {
-                    dash_array,
-                    dash_offset,
-                    fill,
-                    line_cap,
-                    line_join,
-                    width,
-                },
-        } = node;
+    fn render_line(&self, node: &LineNode) -> Option<Rect> {
+        let LineNode { path, style } = node;
+
+        if path.points().count() < 2 {
+            return None;
+        }
 
         let mut surface = self.surface.borrow_mut();
         let canvas = surface.canvas();
-
         canvas.save();
 
-        let mut paint = default_paint();
-        paint.set_path_effect(PathEffect::dash(
-            &dash_array.iter().map(|v| *v as f32).collect::<Vec<f32>>(),
-            *dash_offset as f32,
-        ));
+        let paint = paint_from_line_style(style);
 
-        match fill {
-            fill::Fill::Color(color) => {
-                paint.set_color(Color::from_rgb(color.r, color.g, color.b));
-            }
-            fill::Fill::Pattern(pattern) => match pattern {
-                pattern::Pattern::Svg { .. } => {}
-                _ => {}
-            },
-        };
+        let mut points = path.points();
+        let start_point = points.next().unwrap();
 
-        match line_cap {
-            line::LineCap::Butt => paint.set_stroke_cap(PaintCap::Butt),
-            line::LineCap::Round => paint.set_stroke_cap(PaintCap::Round),
-            line::LineCap::Square => paint.set_stroke_cap(PaintCap::Square),
-        };
-        match line_join {
-            line::LineJoin::Bevel => paint.set_stroke_join(PaintJoin::Bevel),
-            line::LineJoin::Miter(limit) => {
-                paint.set_stroke_join(PaintJoin::Miter);
-                paint.set_stroke_miter(*limit as f32)
-            }
-            line::LineJoin::Round => paint.set_stroke_join(PaintJoin::Round),
-        };
+        let mut path_builder = PathBuilder::new();
+        path_builder.move_to(point_to_skpoint(start_point));
 
-        paint.set_stroke_width(*width as f32);
+        while let Some(point) = points.next() {
+            path_builder.line_to(point_to_skpoint(point));
+        }
 
+        let path = Path::from(path_builder);
+
+        canvas.draw_path(&path, &paint);
         canvas.restore();
+
+        Some(*path.bounds())
     }
 
-    fn render_point(&self, node: &PointNode) {
+    fn render_point(&self, node: &PointNode) -> Option<Rect> {
         let PointNode {
             position,
             style: PointStyle { pattern },
@@ -177,11 +147,16 @@ impl SkiaBackend {
                 let mut paint = default_paint();
                 paint.set_color(Color::from_rgb(color.r, color.g, color.b));
 
-                canvas.draw_circle(
-                    (position.x() as f32, position.y() as f32),
-                    *radius as f32,
-                    &paint,
-                );
+                let center = point_to_skpoint(*position);
+                let radius = *radius as f32;
+                canvas.draw_circle(center, radius, &paint);
+
+                Some(Rect::new(
+                    center.x - radius,
+                    center.y - radius,
+                    center.x + radius,
+                    center.y + radius,
+                ))
             }
             pattern::Pattern::Svg {
                 source,
@@ -191,18 +166,54 @@ impl SkiaBackend {
             } => {
                 let Ok(dom) = Dom::from_str(source, FontMgr::empty()) else {
                     log::warn!("Failed to parse SVG source: {}", source);
-                    return;
+                    return None;
                 };
+                // let Some(path) = Path::from_svg(source) else {
+                //     log::warn!("Failed to parse SVG source: {}", source);
+                //     return None;
+                // };
 
                 let mut surface = self.surface.borrow_mut();
+                let canvas = surface.canvas();
 
+                canvas.save();
                 // TODO: apply size and pivot
-                dom.render(&surface.canvas());
+                let top_left = point_to_skpoint(*position - *pivot);
+                canvas.translate(top_left);
+                // canvas.draw_path(&path, &default_paint());
+                dom.render(canvas);
+
+                canvas.restore();
+
+                // TODO: fix this
+                let root = dom.root();
+                let x = root.x().value;
+                let y = root.y().value;
+                // Some(Rect::new(
+                //     x,
+                //     y,
+                //     x + root.width().value,
+                //     y + root.height().value,
+                // ))
+                log::debug!(
+                    "tl {:?} root {} {} {:?} {:?}",
+                    top_left,
+                    x,
+                    y,
+                    root.width(),
+                    root.height()
+                );
+                Some(Rect::new(
+                    top_left.x,
+                    top_left.y,
+                    top_left.x + root.width().value,
+                    top_left.y + root.height().value,
+                ))
             }
         }
     }
 
-    fn render_raster(&self, node: &RasterNode) {
+    fn render_raster(&self, node: &RasterNode) -> Option<Rect> {
         let RasterNode { rect, data } = node;
 
         let mut surface = self.surface.borrow_mut();
@@ -219,11 +230,15 @@ impl SkiaBackend {
             rect.width() as usize * 4,
         ) else {
             log::warn!("Failed to create image from raster data");
-            return;
+            return None;
         };
 
         let topleft = rect.min();
-        canvas.draw_image(image, (topleft.x as f32, topleft.y as f32), None);
+        let bounds = Rect::from(image.bounds());
+
+        canvas.draw_image(image, point_to_skpoint(topleft), None);
+
+        Some(bounds)
     }
 }
 
@@ -231,4 +246,57 @@ fn default_paint() -> Paint {
     let mut paint = Paint::default();
     paint.set_anti_alias(false);
     paint
+}
+
+fn paint_from_line_style(style: &LineStyle) -> Paint {
+    let LineStyle {
+        dash_array,
+        dash_offset,
+        fill,
+        line_cap,
+        line_join,
+        width,
+    } = style;
+
+    let mut paint = default_paint();
+    paint.set_path_effect(PathEffect::dash(
+        &dash_array.iter().map(|v| *v as f32).collect::<Vec<f32>>(),
+        *dash_offset as f32,
+    ));
+
+    match fill {
+        fill::Fill::Color(color) => {
+            paint.set_color(Color::from_rgb(color.r, color.g, color.b));
+        }
+        fill::Fill::Pattern(pattern) => match pattern {
+            pattern::Pattern::Svg { .. } => {}
+            _ => {}
+        },
+    };
+
+    match line_cap {
+        line::LineCap::Butt => paint.set_stroke_cap(PaintCap::Butt),
+        line::LineCap::Round => paint.set_stroke_cap(PaintCap::Round),
+        line::LineCap::Square => paint.set_stroke_cap(PaintCap::Square),
+    };
+    match line_join {
+        line::LineJoin::Bevel => paint.set_stroke_join(PaintJoin::Bevel),
+        line::LineJoin::Miter(limit) => {
+            paint.set_stroke_join(PaintJoin::Miter);
+            paint.set_stroke_miter(*limit as f32)
+        }
+        line::LineJoin::Round => paint.set_stroke_join(PaintJoin::Round),
+    };
+
+    paint.set_stroke_width(*width as f32);
+
+    paint
+}
+
+fn point_to_skpoint<P>(point: P) -> Point
+where
+    P: Into<primitives::Point>,
+{
+    let point = point.into();
+    Point::new(point.x() as f32, point.y() as f32)
 }

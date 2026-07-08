@@ -1,19 +1,19 @@
 use mapress_core::{
     primitives::{Line, Point},
-    styles::{font::FontStyle, label::LabelStyle},
+    styles::label::{LabelAlign, LabelStyle},
+    vector::mark::MarkId,
 };
 
 #[derive(Debug, Clone)]
 pub enum LabelRenderPosition {
-    Static(Point),
+    Align(LabelAlign, MarkId),
     Follow(Line),
+    Static(Point),
 }
 
 #[derive(Debug)]
 pub struct LabelNode {
     pub text: String,
     pub position: LabelRenderPosition,
-
-    pub font: FontStyle,
     pub style: LabelStyle,
 }

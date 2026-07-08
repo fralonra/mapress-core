@@ -1,3 +1,4 @@
+// use geo::{BoundingRect, coord};
 use mapress_core::{
     primitives::{Line, Point, Polygon, Rect},
     raster::palette::Palette,
@@ -7,7 +8,10 @@ use mapress_core::{
         line::{LineCap, LineJoin},
         stroke::Stroke,
     },
-    vector::symbol::{BlockElement, LineElement, PointElement},
+    vector::{
+        mark::{LabelPosition, MarkId},
+        symbol::{BlockElement, LineElement, PointElement},
+    },
 };
 
 use crate::ir::{
@@ -15,12 +19,16 @@ use crate::ir::{
     PointStyle, RasterNode, RenderNode,
 };
 
-pub fn create_render_node_block(shape: &Polygon, style: &BlockElement) -> Vec<RenderNode> {
+pub fn create_render_node_block(shape: Polygon, style: &BlockElement) -> Vec<RenderNode> {
     let mut nodes = vec![];
+
+    for stroke in &style.stroke {
+        nodes.append(&mut create_render_node_line(shape.exterior().clone(), stroke).0);
+    }
 
     if let Some(fill) = &style.fill {
         nodes.push(RenderNode::Block(BlockNode {
-            shape: shape.clone(),
+            shape,
             style: BlockStyle {
                 extend_rule: style.extend_rule,
                 fill: fill.clone(),
@@ -28,28 +36,23 @@ pub fn create_render_node_block(shape: &Polygon, style: &BlockElement) -> Vec<Re
         }));
     }
 
-    for stroke in &style.stroke {
-        nodes.append(&mut create_render_node_line(shape.exterior(), stroke).0);
-    }
-
     nodes
 }
 
 pub fn create_render_node_label(
-    text: &str,
-    position: &LabelRenderPosition,
-    style: &LabelStyle,
+    text: String,
+    position: LabelRenderPosition,
+    style: LabelStyle,
 ) -> RenderNode {
     RenderNode::Label(LabelNode {
-        text: text.to_owned(),
-        position: position.clone(),
-        font: style.font.clone(),
-        style: style.clone(),
+        text,
+        position,
+        style,
     })
 }
 
 pub fn create_render_node_line(
-    path: &Line,
+    path: Line,
     style: &LineElement,
 ) -> (Vec<RenderNode>, Vec<RenderNode>) {
     let mut stroke_nodes = vec![];
@@ -77,7 +80,7 @@ pub fn create_render_node_line(
 
     if let Some(fill) = &style.fill {
         fill_nodes.push(RenderNode::Line(LineNode {
-            path: path.clone(),
+            path,
             style: LineStyle {
                 dash_array: style.dash_array.clone(),
                 dash_offset: style.dash_offset,
@@ -92,9 +95,9 @@ pub fn create_render_node_line(
     (stroke_nodes, fill_nodes)
 }
 
-pub fn create_render_node_point(position: &Point, style: &PointElement) -> RenderNode {
+pub fn create_render_node_point(position: Point, style: &PointElement) -> RenderNode {
     RenderNode::Point(PointNode {
-        position: *position,
+        position,
         style: PointStyle {
             pattern: style.pattern.clone(),
         },
@@ -132,3 +135,53 @@ pub fn create_render_node_raster_from_topo(
 
     RenderNode::Raster(RasterNode { rect, data })
 }
+
+pub fn get_label_render_position(
+    position: &LabelPosition,
+    mark_id: Option<MarkId>,
+) -> LabelRenderPosition {
+    match position {
+        LabelPosition::Align(label_align) => {
+            let Some(mark_id) = mark_id else {
+                return LabelRenderPosition::Static(Point::default());
+            };
+
+            LabelRenderPosition::Align(*label_align, mark_id)
+        }
+        LabelPosition::Follow(line) => LabelRenderPosition::Follow(line.clone()),
+        LabelPosition::Static(point) => LabelRenderPosition::Static(*point),
+    }
+}
+
+// pub fn get_bounding_box(node: &RenderNode, font_manager: &mut FontManager) -> Option<Rect> {
+//     match node {
+//         RenderNode::Point(point_node) => todo!(),
+//         RenderNode::Line(line_node) => line_node.path.bounding_rect(),
+//         RenderNode::Block(block_node) => block_node.shape.bounding_rect(),
+//         RenderNode::Label(label_node) => {
+//             let Some(font) = font_manager.get_font_or_insert(&label_node.style.font) else {
+//                 // TODO: default fonts?
+
+//                 return match &label_node.position {
+//                     LabelRenderPosition::Static(point) => {
+//                         let x = point.x();
+//                         let y = point.y();
+//                         Some(Rect::new(
+//                             coord! {
+//                                 x: x, y: y
+//                             },
+//                             coord! {
+//                                 x: x + label_node.text.len() as f64 * label_node.style.font.size,
+//                                 y: y + label_node.style.font.size
+//                             },
+//                         ))
+//                     }
+//                     LabelRenderPosition::Follow(line_string) => todo!(),
+//                 };
+//             };
+
+//             None
+//         }
+//         RenderNode::Raster(_) => todo!(),
+//     }
+// }

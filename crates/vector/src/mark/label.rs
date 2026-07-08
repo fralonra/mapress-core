@@ -7,8 +7,8 @@ use crate::mark::configs::LabelConfig;
 #[cfg_attr(feature = "serde", derive(serde::Deserialize, serde::Serialize))]
 pub enum LabelPosition {
     Align(LabelAlign),
-    Static(Point),
     Follow(Line),
+    Static(Point),
 }
 
 impl Default for LabelPosition {
