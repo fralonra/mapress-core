@@ -1,4 +1,3 @@
-// use geo::{BoundingRect, coord};
 use mapress_core::{
     primitives::{Line, Point, Polygon, Rect},
     raster::palette::Palette,
@@ -152,36 +151,3 @@ pub fn get_label_render_position(
         LabelPosition::Static(point) => LabelRenderPosition::Static(*point),
     }
 }
-
-// pub fn get_bounding_box(node: &RenderNode, font_manager: &mut FontManager) -> Option<Rect> {
-//     match node {
-//         RenderNode::Point(point_node) => todo!(),
-//         RenderNode::Line(line_node) => line_node.path.bounding_rect(),
-//         RenderNode::Block(block_node) => block_node.shape.bounding_rect(),
-//         RenderNode::Label(label_node) => {
-//             let Some(font) = font_manager.get_font_or_insert(&label_node.style.font) else {
-//                 // TODO: default fonts?
-
-//                 return match &label_node.position {
-//                     LabelRenderPosition::Static(point) => {
-//                         let x = point.x();
-//                         let y = point.y();
-//                         Some(Rect::new(
-//                             coord! {
-//                                 x: x, y: y
-//                             },
-//                             coord! {
-//                                 x: x + label_node.text.len() as f64 * label_node.style.font.size,
-//                                 y: y + label_node.style.font.size
-//                             },
-//                         ))
-//                     }
-//                     LabelRenderPosition::Follow(line_string) => todo!(),
-//                 };
-//             };
-
-//             None
-//         }
-//         RenderNode::Raster(_) => todo!(),
-//     }
-// }

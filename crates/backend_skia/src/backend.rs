@@ -23,10 +23,6 @@ unsafe impl Send for SkiaBackend {}
 unsafe impl Sync for SkiaBackend {}
 
 impl BackendTrait for SkiaBackend {
-    // fn bounding_box(&self, node: &RenderNode) -> primitives::Rect {
-    //     todo!()
-    // }
-
     fn render(&self, node: &RenderNode) -> Option<primitives::Rect> {
         match node {
             RenderNode::Point(node) => self.render_point(node),
@@ -168,10 +164,6 @@ impl SkiaBackend {
                     log::warn!("Failed to parse SVG source: {}", source);
                     return None;
                 };
-                // let Some(path) = Path::from_svg(source) else {
-                //     log::warn!("Failed to parse SVG source: {}", source);
-                //     return None;
-                // };
 
                 let mut surface = self.surface.borrow_mut();
                 let canvas = surface.canvas();
@@ -180,7 +172,6 @@ impl SkiaBackend {
                 // TODO: apply size and pivot
                 let top_left = point_to_skpoint(*position - *pivot);
                 canvas.translate(top_left);
-                // canvas.draw_path(&path, &default_paint());
                 dom.render(canvas);
 
                 canvas.restore();
@@ -189,20 +180,6 @@ impl SkiaBackend {
                 let root = dom.root();
                 let x = root.x().value;
                 let y = root.y().value;
-                // Some(Rect::new(
-                //     x,
-                //     y,
-                //     x + root.width().value,
-                //     y + root.height().value,
-                // ))
-                log::debug!(
-                    "tl {:?} root {} {} {:?} {:?}",
-                    top_left,
-                    x,
-                    y,
-                    root.width(),
-                    root.height()
-                );
                 Some(Rect::new(
                     top_left.x,
                     top_left.y,

@@ -67,17 +67,17 @@ pub enum MarkData {
         geo: Polygon,
         #[cfg_attr(
             feature = "serde",
-            serde(skip_serializing_if = "defaulted::Defaulted::is_defaulted")
+            serde(default, skip_serializing_if = "defaulted::Defaulted::is_defaulted")
         )]
         symbol: Option<SymbolRef>,
         #[cfg_attr(
             feature = "serde",
-            serde(skip_serializing_if = "defaulted::Defaulted::is_defaulted")
+            serde(default, skip_serializing_if = "defaulted::Defaulted::is_defaulted")
         )]
         config: Option<BlockConfig>,
         #[cfg_attr(
             feature = "serde",
-            serde(skip_serializing_if = "defaulted::Defaulted::is_defaulted")
+            serde(default, skip_serializing_if = "defaulted::Defaulted::is_defaulted")
         )]
         label: Option<Label>,
     },
@@ -86,17 +86,17 @@ pub enum MarkData {
         geo: Line,
         #[cfg_attr(
             feature = "serde",
-            serde(skip_serializing_if = "defaulted::Defaulted::is_defaulted")
+            serde(default, skip_serializing_if = "defaulted::Defaulted::is_defaulted")
         )]
         symbol: Option<SymbolRef>,
         #[cfg_attr(
             feature = "serde",
-            serde(skip_serializing_if = "defaulted::Defaulted::is_defaulted")
+            serde(default, skip_serializing_if = "defaulted::Defaulted::is_defaulted")
         )]
         config: Option<LineConfig>,
         #[cfg_attr(
             feature = "serde",
-            serde(skip_serializing_if = "defaulted::Defaulted::is_defaulted")
+            serde(default, skip_serializing_if = "defaulted::Defaulted::is_defaulted")
         )]
         label: Option<Label>,
     },
@@ -104,12 +104,12 @@ pub enum MarkData {
         geo: Point,
         #[cfg_attr(
             feature = "serde",
-            serde(skip_serializing_if = "defaulted::Defaulted::is_defaulted")
+            serde(default, skip_serializing_if = "defaulted::Defaulted::is_defaulted")
         )]
         symbol: Option<SymbolRef>,
         #[cfg_attr(
             feature = "serde",
-            serde(skip_serializing_if = "defaulted::Defaulted::is_defaulted")
+            serde(default, skip_serializing_if = "defaulted::Defaulted::is_defaulted")
         )]
         label: Option<Label>,
     },

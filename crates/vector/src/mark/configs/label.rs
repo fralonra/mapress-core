@@ -1,7 +1,11 @@
 use mapress_primitives::Point;
 
 #[derive(Debug, Clone, Default)]
-#[cfg_attr(feature = "serde", derive(serde::Deserialize, serde::Serialize))]
+#[cfg_attr(
+    feature = "serde",
+    derive(serde::Deserialize, serde::Serialize),
+    serde(default)
+)]
 pub struct LabelConfig {
     #[cfg_attr(
         feature = "serde",

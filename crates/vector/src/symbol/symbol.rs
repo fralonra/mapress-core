@@ -54,14 +54,14 @@ pub struct Symbol {
     pub desc: String,
     #[cfg_attr(
         feature = "serde",
-        serde(skip_serializing_if = "defaulted::Defaulted::is_defaulted")
+        serde(default, skip_serializing_if = "defaulted::Defaulted::is_defaulted")
     )]
     pub long_desc: Option<String>,
     #[cfg_attr(feature = "serde", serde(flatten))]
     pub style: SymbolStyle,
     #[cfg_attr(
         feature = "serde",
-        serde(skip_serializing_if = "defaulted::Defaulted::is_defaulted")
+        serde(default, skip_serializing_if = "defaulted::Defaulted::is_defaulted")
     )]
     pub label_style: LabelStyle,
 }

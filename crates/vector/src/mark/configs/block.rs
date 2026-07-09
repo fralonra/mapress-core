@@ -3,7 +3,11 @@ use mapress_primitives::Point;
 use mapress_styles::color::Color;
 
 #[derive(Debug, Clone, Default, Defaulted)]
-#[cfg_attr(feature = "serde", derive(serde::Deserialize, serde::Serialize))]
+#[cfg_attr(
+    feature = "serde",
+    derive(serde::Deserialize, serde::Serialize),
+    serde(default)
+)]
 pub struct BlockConfig {
     #[cfg_attr(
         feature = "serde",
