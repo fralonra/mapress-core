@@ -16,6 +16,7 @@ use crate::{
     common::{
         create_render_node_block, create_render_node_label, create_render_node_line,
         create_render_node_point, create_render_node_raster_from_topo, get_label_render_position,
+        merge_rects,
     },
     hit_test::HitTestResult,
     ir::{LabelRenderPosition, RenderData, RenderLayer},
@@ -57,14 +58,7 @@ impl<B: BackendTrait> Cartographer<B> {
                 continue;
             }
 
-            bbox.set_min(Point::new(
-                bbox.min().x.min(bounds.min().x),
-                bbox.min().y.min(bounds.min().y),
-            ));
-            bbox.set_max(Point::new(
-                bbox.max().x.max(bounds.max().x),
-                bbox.max().y.max(bounds.max().y),
-            ));
+            merge_rects(bbox, *bounds);
         }
 
         bbox
@@ -78,7 +72,6 @@ impl<B: BackendTrait> Cartographer<B> {
         let mut rasters = vec![];
 
         let mut point_layer = RenderLayer::default();
-        let mut line_layer = RenderLayer::default();
         let mut block_layer = RenderLayer::default();
         let mut label_layer = RenderLayer::default();
 
@@ -173,10 +166,11 @@ impl<B: BackendTrait> Cartographer<B> {
                                         .as_ref()
                                         .map(|config| config.layer)
                                         .unwrap_or_default();
-                                    let layers = line_layers.entry(layer).or_insert((
-                                        RenderLayer::default(),
-                                        RenderLayer::default(),
-                                    ));
+                                    let (backgrounds, foregrounds) =
+                                        line_layers.entry(layer).or_insert((
+                                            RenderLayer::default(),
+                                            RenderLayer::default(),
+                                        ));
 
                                     #[cfg(feature = "heap_alloc")]
                                     let symbol = &symbol.read();
@@ -188,8 +182,8 @@ impl<B: BackendTrait> Cartographer<B> {
 
                                             let (stroke_nodes, fill_nodes) =
                                                 create_render_node_line(geo.clone(), element);
-                                            layers.0.add_nodes(stroke_nodes, mark.id);
-                                            layers.1.add_nodes(fill_nodes, mark.id);
+                                            backgrounds.add_nodes(stroke_nodes, mark.id);
+                                            foregrounds.add_nodes(fill_nodes, mark.id);
                                         }
                                     }
 
@@ -268,13 +262,11 @@ impl<B: BackendTrait> Cartographer<B> {
             }
         }
 
-        while let Some((_, (backgrounds, foregrounds))) = line_layers.pop_first() {
-            line_layer.merge(backgrounds);
-            line_layer.merge(foregrounds);
-        }
-
         self.render_data.add_layer(block_layer);
-        self.render_data.add_layer(line_layer);
+        for (_, (backgrounds, foregrounds)) in line_layers {
+            self.render_data.add_layer(backgrounds);
+            self.render_data.add_layer(foregrounds);
+        }
         self.render_data.add_layer(point_layer);
         self.render_data.add_layer(label_layer);
 
@@ -296,14 +288,11 @@ impl<B: BackendTrait> Cartographer<B> {
                         continue;
                     }
 
-                    bbox.set_min(Point::new(
-                        bbox.min().x.min(bounds.min().x),
-                        bbox.min().y.min(bounds.min().y),
-                    ));
-                    bbox.set_max(Point::new(
-                        bbox.max().x.max(bounds.max().x),
-                        bbox.max().y.max(bounds.max().y),
-                    ));
+                    merge_rects(bbox, bounds);
+                }
+
+                if let Some(bounds) = self.bboxes.get(mark_id) {
+                    merge_rects(bbox, *bounds);
                 }
 
                 self.bboxes.insert(*mark_id, bbox);

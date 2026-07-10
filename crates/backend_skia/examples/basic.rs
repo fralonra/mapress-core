@@ -62,12 +62,12 @@ fn main() {
             long_desc: None,
             style: SymbolStyle::Line {
                 elements: vec![LineElement {
-                    dash_array: vec![4.0, 2.0],
-                    dash_offset: 0.0,
+                    // dash_array: vec![4.0, 2.0],
+                    // dash_offset: 0.0,
                     fill: Some(Fill::Color(Color::new_rgb(255, 122, 0))),
                     stroke: Some(Stroke::Color(Color::new_rgb(0, 122, 255))),
                     stroke_width: 2.0,
-                    width: 3.0,
+                    width: 4.0,
                     ..Default::default()
                 }],
             },
@@ -151,6 +151,18 @@ fn main() {
                         (105.0, 288.0),
                     ]
                     .into(),
+                    symbol: Some(SymbolRef::new(symbol_set.id, 1)),
+                    config: None,
+                    label: None,
+                },
+            },
+        );
+        data.marks.insert(
+            3,
+            Mark {
+                id: 3,
+                data: MarkData::Line {
+                    geo: vec![(0.0, 50.0), (150.0, 47.0)].into(),
                     symbol: Some(SymbolRef::new(symbol_set.id, 1)),
                     config: None,
                     label: None,
