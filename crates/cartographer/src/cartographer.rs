@@ -1,17 +1,12 @@
-use std::{
-    collections::{BTreeMap, HashMap, HashSet},
-    num::NonZero,
-};
+use std::collections::{BTreeMap, HashMap};
 
-// use geo::BoundingRect;
-// use lru::LruCache;
+use geo::Contains;
 use mapress_core::{
     document::Document,
     layer::LayerData,
     primitives::{Point, Rect, rect_zero},
-    styles::label::{LabelAlign, LabelStyle},
     vector::{
-        mark::{Label, LabelPosition, Mark, MarkData, MarkId},
+        mark::{LabelPosition, Mark, MarkData, MarkId},
         symbol::SymbolStyle,
     },
 };
@@ -23,16 +18,14 @@ use crate::{
         create_render_node_point, create_render_node_raster_from_topo, get_label_render_position,
     },
     hit_test::HitTestResult,
-    ir::{LabelRenderPosition, RenderData, RenderLayer, RenderNode},
+    ir::{LabelRenderPosition, RenderData, RenderLayer},
     resources::Resources,
 };
 
 pub struct Cartographer<B: BackendTrait> {
     backend: B,
-    // font_manager: FontManager,
     render_data: RenderData,
 
-    // bbox_cache: LruCache<MarkId, Rect>,
     bboxes: HashMap<MarkId, Rect>,
 }
 
@@ -40,9 +33,7 @@ impl<B: BackendTrait> Cartographer<B> {
     pub fn new(backend: B) -> Self {
         Self {
             backend,
-            // font_manager: FontManager::default(),
             render_data: RenderData::default(),
-            // bbox_cache: LruCache::new(NonZero::new(100).unwrap()),
             bboxes: HashMap::default(),
         }
     }
@@ -163,7 +154,6 @@ impl<B: BackendTrait> Cartographer<B> {
                                             ),
                                             symbol.label_style.clone(),
                                         );
-                                        // let bounds = self.backend.bounding_box(&node);
                                         label_layer.add_node(node, mark.id);
                                     }
                                 }
@@ -322,7 +312,16 @@ impl<B: BackendTrait> Cartographer<B> {
     }
 
     pub fn hit_test(&self, point: Point) -> Option<HitTestResult> {
-        todo!()
+        for (mark_id, bounds) in &self.bboxes {
+            if bounds.contains(&point) {
+                return Some(HitTestResult {
+                    mark: *mark_id,
+                    bounds: *bounds,
+                });
+            }
+        }
+
+        None
     }
 
     pub fn hit_test_with_skip<I>(&self, point: Point, skip_marks: I) -> Option<HitTestResult>
@@ -335,72 +334,4 @@ impl<B: BackendTrait> Cartographer<B> {
     pub fn hit_test_many(&self, rect: Rect) -> Vec<HitTestResult> {
         todo!()
     }
-
-    // fn create_render_node_label_with_symbol(
-    //     &mut self,
-    //     label: &Label,
-    //     default_style: &LabelStyle,
-    //     mark_bounds: &Rect,
-    // ) -> RenderNode {
-    //     let style = label.style.as_ref().unwrap_or(default_style);
-    //     let offset = label
-    //         .config
-    //         .as_ref()
-    //         .and_then(|config| config.offset)
-    //         .unwrap_or_default();
-
-    //     let position = match &label.position {
-    //         LabelPosition::Align(align) => {
-    //             let label_bounds = self.backend.bounding_box(&create_render_node_label(
-    //                 &label.text,
-    //                 &LabelRenderPosition::Static(Point::default()),
-    //                 style,
-    //             ));
-    //             let compensate = mark_bounds.min().y;
-
-    //             match align {
-    //                 LabelAlign::Left => {
-    //                     let topleft = Point::new(
-    //                         mark_bounds.min().x - label_bounds.width() - offset.x(),
-    //                         mark_bounds.center().y - label_bounds.max().y * 0.5 + offset.y()
-    //                             - compensate,
-    //                     );
-
-    //                     LabelRenderPosition::Static(topleft)
-    //                 }
-    //                 LabelAlign::Top => {
-    //                     let topleft = Point::new(
-    //                         mark_bounds.center().x - label_bounds.width() * 0.5 + offset.x(),
-    //                         mark_bounds.min().y - label_bounds.max().y - offset.y(),
-    //                     );
-
-    //                     LabelRenderPosition::Static(topleft)
-    //                 }
-    //                 LabelAlign::Right => {
-    //                     let topleft = Point::new(
-    //                         mark_bounds.max().x + offset.x(),
-    //                         mark_bounds.center().y - label_bounds.max().y * 0.5 + offset.y()
-    //                             - compensate,
-    //                     );
-
-    //                     LabelRenderPosition::Static(topleft)
-    //                 }
-    //                 LabelAlign::Bottom => {
-    //                     let topleft = Point::new(
-    //                         mark_bounds.center().x - label_bounds.width() * 0.5 + offset.x(),
-    //                         mark_bounds.max().y + offset.y() - compensate,
-    //                     );
-
-    //                     LabelRenderPosition::Static(topleft)
-    //                 }
-    //             }
-    //         }
-    //         LabelPosition::Static(p) => {
-    //             LabelRenderPosition::Static(Point::new(p.x() + offset.x(), p.y() + offset.y()))
-    //         }
-    //         LabelPosition::Follow(path) => LabelRenderPosition::Follow(path.clone()),
-    //     };
-
-    //     create_render_node_label(&label.text, &position, &style)
-    // }
 }

@@ -8,15 +8,17 @@ use mapress_cartographer::{
 use mapress_core::{
     document::Document,
     layer::{Layer, LayerData, RasterLayer},
-    primitives::Point,
+    primitives::{Line, Point},
     raster::{
         gradient::{Gradient, GradientFormula},
         palette::{Palette, PaletteStop, PaletteStopPattern},
     },
-    styles::{color::Color, label::LabelStyle, pattern::Pattern},
+    styles::{color::Color, fill::Fill, label::LabelStyle, pattern::Pattern, stroke::Stroke},
     vector::{
         mark::{Mark, MarkData},
-        symbol::{PointElement, Symbol, SymbolCollection, SymbolRef, SymbolSet, SymbolStyle},
+        symbol::{
+            LineElement, PointElement, Symbol, SymbolCollection, SymbolRef, SymbolSet, SymbolStyle,
+        },
     },
 };
 
@@ -31,7 +33,7 @@ fn main() {
         0,
         Symbol {
             id: 0,
-            desc: "test".to_owned(),
+            desc: "test point".to_owned(),
             long_desc: None,
             style: SymbolStyle::Point {
                 elements: vec![PointElement {
@@ -47,6 +49,26 @@ fn main() {
                         width: 48.0,
                         height: 48.0,
                     },
+                }],
+            },
+            label_style: LabelStyle::default(),
+        },
+    );
+    symbol_set.data.insert(
+        1,
+        Symbol {
+            id: 1,
+            desc: "test line".to_owned(),
+            long_desc: None,
+            style: SymbolStyle::Line {
+                elements: vec![LineElement {
+                    dash_array: vec![4.0, 2.0],
+                    dash_offset: 0.0,
+                    fill: Some(Fill::Color(Color::new_rgb(255, 122, 0))),
+                    stroke: Some(Stroke::Color(Color::new_rgb(0, 122, 255))),
+                    stroke_width: 2.0,
+                    width: 3.0,
+                    ..Default::default()
                 }],
             },
             label_style: LabelStyle::default(),
@@ -105,13 +127,32 @@ fn main() {
                 },
             },
         );
+        // data.marks.insert(
+        //     1,
+        //     Mark {
+        //         id: 1,
+        //         data: MarkData::Point {
+        //             geo: Point::new(0.0, 0.0),
+        //             symbol: Some(SymbolRef::new(symbol_set.id, 0)),
+        //             label: None,
+        //         },
+        //     },
+        // );
         data.marks.insert(
-            1,
+            2,
             Mark {
-                id: 1,
-                data: MarkData::Point {
-                    geo: Point::new(0.0, 0.0),
-                    symbol: Some(SymbolRef::new(symbol_set.id, 0)),
+                id: 2,
+                data: MarkData::Line {
+                    geo: vec![
+                        (10.0, 20.0),
+                        (15.0, 27.0),
+                        (105.0, 27.0),
+                        (25.0, 127.0),
+                        (105.0, 288.0),
+                    ]
+                    .into(),
+                    symbol: Some(SymbolRef::new(symbol_set.id, 1)),
+                    config: None,
                     label: None,
                 },
             },
@@ -124,34 +165,14 @@ fn main() {
     resources.add_palette(palette);
 
     let backend = SkiaBackend::new(400, 400);
-    // backend.render(&mapress_cartographer::ir::RenderNode::Point(PointNode {
-    //     position: Point::new(50.0, 50.0),
-    //     style: PointStyle {
-    //         pattern: Pattern::Svg {
-    //             source: (r#"
-    //             <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48"
-    //             version="1.1" viewBox="0 0 48 48">
-    //                 <circle cx="24" cy="24" r="10" style="fill:#ffffff;
-    //                 fill-opacity:1;stroke:#000000;stroke-width:2"/>
-    //             </svg>"#)
-    //                 .to_string(),
-    //             pivot: Point::default(),
-    //             width: 48.0,
-    //             height: 48.0,
-    //         },
-    //     },
-    // }));
-    // backend.test();
     let mut cartographer = Cartographer::new(backend);
     cartographer.draw(&doc, &resources);
-    // cartographer.render();
 
-    // let data = backend.snapshot(None).unwrap();
     let data = cartographer.backend().snapshot(None).unwrap();
 
-    log::debug!("bbox 0 {:?}", cartographer.bounding_box([0]));
-    log::debug!("bbox 1 {:?}", cartographer.bounding_box([1]));
-    log::debug!("bbox 01 {:?}", cartographer.bounding_box([0, 1]));
+    // log::debug!("bbox 0 {:?}", cartographer.bounding_box([0]));
+    // log::debug!("bbox 1 {:?}", cartographer.bounding_box([1]));
+    // log::debug!("bbox 01 {:?}", cartographer.bounding_box([0, 1]));
 
     save_buffer("test.png", &data, 400, 400, ExtendedColorType::Rgba8).unwrap();
 }

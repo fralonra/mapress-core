@@ -11,8 +11,9 @@ use mapress_core::{
     styles::{fill, line, pattern},
 };
 use skia_safe::{
-    AlphaType, Color, ColorType, Data, FontMgr, ImageInfo, Paint, PaintCap, PaintJoin, Path,
-    PathBuilder, PathEffect, Point, Rect, Surface, images, surfaces::raster_n32_premul, svg::Dom,
+    AlphaType, Color, ColorType, Data, FontMgr, ImageInfo, Paint, PaintCap, PaintJoin, PaintStyle,
+    Path, PathBuilder, PathEffect, Point, Rect, Surface, images, surfaces::raster_n32_premul,
+    svg::Dom,
 };
 
 pub struct SkiaBackend {
@@ -236,6 +237,7 @@ fn paint_from_line_style(style: &LineStyle) -> Paint {
     } = style;
 
     let mut paint = default_paint();
+    paint.set_style(PaintStyle::Stroke);
     paint.set_path_effect(PathEffect::dash(
         &dash_array.iter().map(|v| *v as f32).collect::<Vec<f32>>(),
         *dash_offset as f32,
