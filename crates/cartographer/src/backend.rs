@@ -5,7 +5,11 @@ use crate::ir::RenderNode;
 pub trait BackendTrait {
     fn render(&self, node: &RenderNode) -> Option<Rect>;
 
+    fn scale(&self, scale: f64);
+
     fn snapshot(&self, bounds: Option<Rect>) -> Option<Vec<u8>> {
         None
     }
+
+    fn translate(&self, x: f64, y: f64);
 }

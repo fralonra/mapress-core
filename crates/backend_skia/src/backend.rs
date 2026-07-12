@@ -1,4 +1,4 @@
-use std::{cell::RefCell, rc::Rc};
+use std::cell::{Cell, RefCell};
 
 use mapress_cartographer::{
     backend::BackendTrait,
@@ -11,13 +11,17 @@ use mapress_core::{
     styles::{fill, line, pattern},
 };
 use skia_safe::{
-    AlphaType, Color, ColorType, Data, FontMgr, ImageInfo, Paint, PaintCap, PaintJoin, PaintStyle,
-    Path, PathBuilder, PathEffect, Point, Rect, Surface, images, surfaces::raster_n32_premul,
-    svg::Dom,
+    AlphaType, Canvas, Color, ColorType, Data, FontMgr, ImageInfo, Paint, PaintCap, PaintJoin,
+    PaintStyle, Path, PathBuilder, PathEffect, Point, Rect, Surface, images,
+    surfaces::raster_n32_premul, svg::Dom,
 };
 
 pub struct SkiaBackend {
-    surface: Rc<RefCell<Surface>>,
+    surface: RefCell<Surface>,
+
+    scale: Cell<f32>,
+    translate_x: Cell<f32>,
+    translate_y: Cell<f32>,
 }
 
 unsafe impl Send for SkiaBackend {}
@@ -25,19 +29,35 @@ unsafe impl Sync for SkiaBackend {}
 
 impl BackendTrait for SkiaBackend {
     fn render(&self, node: &RenderNode) -> Option<primitives::Rect> {
-        match node {
-            RenderNode::Point(node) => self.render_point(node),
-            RenderNode::Line(node) => self.render_line(node),
-            RenderNode::Block(node) => self.render_block(node),
-            RenderNode::Label(node) => self.render_label(node),
-            RenderNode::Raster(node) => self.render_raster(node),
+        let mut surface = self.surface.borrow_mut();
+
+        let canvas = surface.canvas();
+        canvas.save();
+
+        canvas.scale((self.scale.get(), self.scale.get()));
+        canvas.translate((self.translate_x.get(), self.translate_y.get()));
+
+        let bounds = match node {
+            RenderNode::Point(node) => render_point(canvas, node),
+            RenderNode::Line(node) => render_line(canvas, node),
+            RenderNode::Block(node) => render_block(canvas, node),
+            RenderNode::Label(node) => render_label(canvas, node),
+            RenderNode::Raster(node) => render_raster(canvas, node),
         }
         .map(|bounds| {
             primitives::Rect::new(
                 primitives::Point::new(bounds.left as f64, bounds.top as f64),
                 primitives::Point::new(bounds.right as f64, bounds.bottom as f64),
             )
-        })
+        });
+
+        canvas.restore();
+
+        bounds
+    }
+
+    fn scale(&self, scale: f64) {
+        self.scale.set(scale as f32);
     }
 
     fn snapshot(&self, bounds: Option<primitives::Rect>) -> Option<Vec<u8>> {
@@ -45,11 +65,10 @@ impl BackendTrait for SkiaBackend {
 
         let (width, height, src_x, src_y) = if let Some(bounds) = bounds {
             (
-                // TODO: fix this
-                bounds.width().max(surface.width() as f64) as i32,
-                bounds.height().max(surface.height() as f64) as i32,
-                bounds.min().x.max(surface.width() as f64) as i32,
-                bounds.min().y.max(surface.height() as f64) as i32,
+                bounds.width() as i32,
+                bounds.height() as i32,
+                bounds.min().x as i32,
+                bounds.min().y as i32,
             )
         } else {
             (surface.width(), surface.height(), 0, 0)
@@ -74,14 +93,24 @@ impl BackendTrait for SkiaBackend {
 
         ok.then_some(bytes)
     }
+
+    fn translate(&self, x: f64, y: f64) {
+        self.translate_x.set(self.translate_x.get() + x as f32);
+        self.translate_y.set(self.translate_y.get() + y as f32);
+    }
 }
 
 impl SkiaBackend {
     pub fn new(width: i32, height: i32) -> Self {
         let surface = raster_n32_premul((width.max(1), height.max(1))).unwrap();
-        let surface = Rc::new(RefCell::new(surface));
+        let surface = RefCell::new(surface);
 
-        SkiaBackend { surface }
+        SkiaBackend {
+            surface,
+            scale: Cell::new(1.0),
+            translate_x: Cell::new(0.0),
+            translate_y: Cell::new(0.0),
+        }
     }
 
     pub fn clear(&self) {
@@ -89,134 +118,6 @@ impl SkiaBackend {
         let canvas = surface.canvas();
 
         canvas.clear(Color::TRANSPARENT);
-    }
-
-    fn render_block(&self, node: &BlockNode) -> Option<Rect> {
-        todo!()
-    }
-
-    fn render_label(&self, node: &LabelNode) -> Option<Rect> {
-        todo!()
-    }
-
-    fn render_line(&self, node: &LineNode) -> Option<Rect> {
-        let LineNode { path, style } = node;
-
-        if path.points().count() < 2 {
-            return None;
-        }
-
-        let mut surface = self.surface.borrow_mut();
-        let canvas = surface.canvas();
-        canvas.save();
-
-        let paint = paint_from_line_style(style);
-
-        let mut points = path.points();
-        let start_point = points.next().unwrap();
-
-        let mut path_builder = PathBuilder::new();
-        path_builder.move_to(point_to_skpoint(start_point));
-
-        while let Some(point) = points.next() {
-            path_builder.line_to(point_to_skpoint(point));
-        }
-
-        let path = Path::from(path_builder);
-
-        canvas.draw_path(&path, &paint);
-        canvas.restore();
-
-        Some(*path.bounds())
-    }
-
-    fn render_point(&self, node: &PointNode) -> Option<Rect> {
-        let PointNode {
-            position,
-            style: PointStyle { pattern },
-        } = node;
-
-        match pattern {
-            pattern::Pattern::Circle { radius, color } => {
-                let mut surface = self.surface.borrow_mut();
-                let canvas = surface.canvas();
-
-                let mut paint = default_paint();
-                paint.set_color(Color::from_rgb(color.r, color.g, color.b));
-
-                let center = point_to_skpoint(*position);
-                let radius = *radius as f32;
-                canvas.draw_circle(center, radius, &paint);
-
-                Some(Rect::new(
-                    center.x - radius,
-                    center.y - radius,
-                    center.x + radius,
-                    center.y + radius,
-                ))
-            }
-            pattern::Pattern::Svg {
-                source,
-                pivot,
-                width,
-                height,
-            } => {
-                let Ok(dom) = Dom::from_str(source, FontMgr::empty()) else {
-                    log::warn!("Failed to parse SVG source: {}", source);
-                    return None;
-                };
-
-                let mut surface = self.surface.borrow_mut();
-                let canvas = surface.canvas();
-
-                canvas.save();
-                // TODO: apply size and pivot
-                let top_left = point_to_skpoint(*position - *pivot);
-                canvas.translate(top_left);
-                dom.render(canvas);
-
-                canvas.restore();
-
-                // TODO: fix this
-                let root = dom.root();
-                let x = root.x().value;
-                let y = root.y().value;
-                Some(Rect::new(
-                    top_left.x,
-                    top_left.y,
-                    top_left.x + root.width().value,
-                    top_left.y + root.height().value,
-                ))
-            }
-        }
-    }
-
-    fn render_raster(&self, node: &RasterNode) -> Option<Rect> {
-        let RasterNode { rect, data } = node;
-
-        let mut surface = self.surface.borrow_mut();
-        let canvas = surface.canvas();
-
-        let Some(image) = images::raster_from_data(
-            &ImageInfo::new(
-                (rect.width() as i32, rect.height() as i32),
-                ColorType::RGBA8888,
-                AlphaType::Premul,
-                None,
-            ),
-            Data::new_copy(data),
-            rect.width() as usize * 4,
-        ) else {
-            log::warn!("Failed to create image from raster data");
-            return None;
-        };
-
-        let topleft = rect.min();
-        let bounds = Rect::from(image.bounds());
-
-        canvas.draw_image(image, point_to_skpoint(topleft), None);
-
-        Some(bounds)
     }
 }
 
@@ -278,4 +179,113 @@ where
 {
     let point = point.into();
     Point::new(point.x() as f32, point.y() as f32)
+}
+
+fn render_block(canvas: &Canvas, node: &BlockNode) -> Option<Rect> {
+    todo!()
+}
+
+fn render_label(canvas: &Canvas, node: &LabelNode) -> Option<Rect> {
+    todo!()
+}
+
+fn render_line(canvas: &Canvas, node: &LineNode) -> Option<Rect> {
+    let LineNode { path, style } = node;
+
+    if path.points().count() < 2 {
+        return None;
+    }
+
+    let paint = paint_from_line_style(style);
+
+    let mut points = path.points();
+    let start_point = points.next().unwrap();
+
+    let mut path_builder = PathBuilder::new();
+    path_builder.move_to(point_to_skpoint(start_point));
+
+    while let Some(point) = points.next() {
+        path_builder.line_to(point_to_skpoint(point));
+    }
+
+    let path = Path::from(path_builder);
+
+    canvas.draw_path(&path, &paint);
+
+    Some(*path.bounds())
+}
+
+fn render_point(canvas: &Canvas, node: &PointNode) -> Option<Rect> {
+    let PointNode {
+        position,
+        style: PointStyle { pattern },
+    } = node;
+
+    match pattern {
+        pattern::Pattern::Circle { radius, color } => {
+            let mut paint = default_paint();
+            paint.set_color(Color::from_rgb(color.r, color.g, color.b));
+
+            let center = point_to_skpoint(*position);
+            let radius = *radius as f32;
+            canvas.draw_circle(center, radius, &paint);
+
+            Some(Rect::new(
+                center.x - radius,
+                center.y - radius,
+                center.x + radius,
+                center.y + radius,
+            ))
+        }
+        pattern::Pattern::Svg {
+            source,
+            pivot,
+            width,
+            height,
+        } => {
+            // TODO caching
+            let Ok(dom) = Dom::from_str(source, FontMgr::empty()) else {
+                log::warn!("Failed to parse SVG source: {}", source);
+                return None;
+            };
+
+            // TODO: apply size and pivot
+            let top_left = point_to_skpoint(*position - *pivot);
+            canvas.translate(top_left);
+            dom.render(canvas);
+
+            let root = dom.root();
+            Some(Rect::new(
+                top_left.x,
+                top_left.y,
+                top_left.x + root.width().value,
+                top_left.y + root.height().value,
+            ))
+        }
+    }
+}
+
+fn render_raster(canvas: &Canvas, node: &RasterNode) -> Option<Rect> {
+    let RasterNode { rect, data } = node;
+
+    let Some(image) = images::raster_from_data(
+        &ImageInfo::new(
+            (rect.width() as i32, rect.height() as i32),
+            ColorType::RGBA8888,
+            AlphaType::Premul,
+            None,
+        ),
+        Data::new_copy(data),
+        rect.width() as usize * 4,
+    ) else {
+        log::warn!("Failed to create image from raster data");
+        return None;
+    };
+
+    let topleft = rect.min();
+    let bounds = Rect::from(image.bounds());
+
+    canvas.draw_image(image, point_to_skpoint(topleft), None);
+
+    Some(bounds)
 }

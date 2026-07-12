@@ -1,14 +1,10 @@
 use image::{ExtendedColorType, save_buffer};
 use mapress_backend_skia::{BackendTrait, SkiaBackend};
-use mapress_cartographer::{
-    cartographer::Cartographer,
-    ir::{PointNode, PointStyle},
-    resources::Resources,
-};
+use mapress_cartographer::{cartographer::Cartographer, resources::Resources};
 use mapress_core::{
     document::Document,
-    layer::{Layer, LayerData, RasterLayer},
-    primitives::{Line, Point},
+    layer::{Layer, LayerData},
+    primitives::{Point, Rect},
     raster::{
         gradient::{Gradient, GradientFormula},
         palette::{Palette, PaletteStop, PaletteStopPattern},
@@ -16,9 +12,7 @@ use mapress_core::{
     styles::{color::Color, fill::Fill, label::LabelStyle, pattern::Pattern, stroke::Stroke},
     vector::{
         mark::{Mark, MarkData},
-        symbol::{
-            LineElement, PointElement, Symbol, SymbolCollection, SymbolRef, SymbolSet, SymbolStyle,
-        },
+        symbol::{LineElement, PointElement, Symbol, SymbolRef, SymbolSet, SymbolStyle},
     },
 };
 
@@ -121,7 +115,7 @@ fn main() {
             Mark {
                 id: 0,
                 data: MarkData::Point {
-                    geo: Point::new(200.0, 200.0),
+                    geo: Point::new(20.0, 20.0),
                     symbol: Some(SymbolRef::new(symbol_set.id, 0)),
                     label: None,
                 },
@@ -178,9 +172,16 @@ fn main() {
 
     let backend = SkiaBackend::new(400, 400);
     let mut cartographer = Cartographer::new(backend);
+    cartographer.backend().scale(8.0);
     cartographer.draw(&doc, &resources);
 
-    let data = cartographer.backend().snapshot(None).unwrap();
+    let data = cartographer
+        .backend()
+        .snapshot(Some(Rect::new(
+            Point::new(0.0, 0.0),
+            Point::new(400.0, 400.0),
+        )))
+        .unwrap();
 
     // log::debug!("bbox 0 {:?}", cartographer.bounding_box([0]));
     // log::debug!("bbox 1 {:?}", cartographer.bounding_box([1]));
