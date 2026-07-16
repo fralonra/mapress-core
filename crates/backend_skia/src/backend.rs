@@ -19,6 +19,7 @@ use skia_safe::{
 pub struct SkiaBackend {
     surface: RefCell<Surface>,
 
+    pivot: Cell<(f32, f32)>,
     scale: Cell<f32>,
     translate_x: Cell<f32>,
     translate_y: Cell<f32>,
@@ -32,9 +33,13 @@ impl BackendTrait for SkiaBackend {
         let mut surface = self.surface.borrow_mut();
 
         let canvas = surface.canvas();
+
         canvas.save();
 
-        canvas.scale((self.scale.get(), self.scale.get()));
+        let scale = self.scale.get();
+        canvas.translate((self.pivot.get().0, self.pivot.get().1));
+        canvas.scale((scale, scale));
+
         canvas.translate((self.translate_x.get(), self.translate_y.get()));
 
         let bounds = match node {
@@ -58,6 +63,10 @@ impl BackendTrait for SkiaBackend {
 
     fn scale(&self, scale: f64) {
         self.scale.set(scale as f32);
+    }
+
+    fn set_pivot(&self, x: f64, y: f64) {
+        self.pivot.set((x as f32, y as f32));
     }
 
     fn snapshot(&self, bounds: Option<primitives::Rect>) -> Option<Vec<u8>> {
@@ -107,6 +116,7 @@ impl SkiaBackend {
 
         SkiaBackend {
             surface,
+            pivot: Cell::new((0.0, 0.0)),
             scale: Cell::new(1.0),
             translate_x: Cell::new(0.0),
             translate_y: Cell::new(0.0),
