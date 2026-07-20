@@ -36,11 +36,15 @@ impl BackendTrait for SkiaBackend {
 
         canvas.save();
 
-        let scale = self.scale.get();
         canvas.translate((self.pivot.get().0, self.pivot.get().1));
+
+        let scale = self.scale.get();
         canvas.scale((scale, scale));
 
-        canvas.translate((self.translate_x.get(), self.translate_y.get()));
+        canvas.translate((
+            self.translate_x.get() / scale,
+            self.translate_y.get() / scale,
+        ));
 
         let bounds = match node {
             RenderNode::Point(node) => render_point(canvas, node),
@@ -104,8 +108,8 @@ impl BackendTrait for SkiaBackend {
     }
 
     fn translate(&self, x: f64, y: f64) {
-        self.translate_x.set(self.translate_x.get() + x as f32);
-        self.translate_y.set(self.translate_y.get() + y as f32);
+        self.translate_x.set(x as f32);
+        self.translate_y.set(y as f32);
     }
 }
 
