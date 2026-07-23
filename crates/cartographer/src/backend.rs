@@ -3,6 +3,8 @@ use mapress_core::primitives::Rect;
 use crate::ir::RenderNode;
 
 pub trait BackendTrait {
+    fn clear(&self);
+
     fn render(&self, node: &RenderNode) -> Option<Rect>;
 
     fn scale(&self, scale: f64);

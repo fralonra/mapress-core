@@ -29,6 +29,13 @@ unsafe impl Send for SkiaBackend {}
 unsafe impl Sync for SkiaBackend {}
 
 impl BackendTrait for SkiaBackend {
+    fn clear(&self) {
+        let mut surface = self.surface.borrow_mut();
+        let canvas = surface.canvas();
+
+        canvas.clear(Color::TRANSPARENT);
+    }
+
     fn render(&self, node: &RenderNode) -> Option<primitives::Rect> {
         let mut surface = self.surface.borrow_mut();
 
@@ -125,13 +132,6 @@ impl SkiaBackend {
             translate_x: Cell::new(0.0),
             translate_y: Cell::new(0.0),
         }
-    }
-
-    pub fn clear(&self) {
-        let mut surface = self.surface.borrow_mut();
-        let canvas = surface.canvas();
-
-        canvas.clear(Color::TRANSPARENT);
     }
 }
 

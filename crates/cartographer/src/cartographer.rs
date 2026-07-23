@@ -270,6 +270,8 @@ impl<B: BackendTrait> Cartographer<B> {
         self.render_data.add_layer(point_layer);
         self.render_data.add_layer(label_layer);
 
+        self.backend.clear();
+
         for node in &rasters {
             self.backend.render(node);
         }
