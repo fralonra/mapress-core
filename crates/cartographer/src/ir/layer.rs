@@ -1,17 +1,16 @@
-use std::collections::HashMap;
-
+use indexmap::IndexMap;
 use mapress_core::vector::mark::MarkId;
 
 use crate::ir::RenderNode;
 
 pub struct RenderLayer {
-    nodes: HashMap<MarkId, Vec<RenderNode>>,
+    nodes: IndexMap<MarkId, Vec<RenderNode>>,
 }
 
 impl Default for RenderLayer {
     fn default() -> Self {
         RenderLayer {
-            nodes: HashMap::default(),
+            nodes: IndexMap::default(),
         }
     }
 }
@@ -40,6 +39,6 @@ impl RenderLayer {
     }
 
     pub fn remove_nodes(&mut self, mark_id: MarkId) {
-        self.nodes.remove(&mark_id);
+        self.nodes.shift_remove(&mark_id);
     }
 }
