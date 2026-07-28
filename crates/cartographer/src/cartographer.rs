@@ -1,12 +1,14 @@
 use std::collections::{BTreeMap, HashMap};
 
 use geo::Contains;
+use indexmap::IndexMap;
 use mapress_core::{
     document::Document,
-    layer::LayerData,
+    layer::{Layer, LayerData},
     primitives::{Point, Rect, rect_zero},
+    styles::label::{LabelAlign, LabelStyle},
     vector::{
-        mark::{LabelPosition, Mark, MarkData, MarkId},
+        mark::{Label, LabelPosition, Mark, MarkData, MarkId},
         symbol::SymbolStyle,
     },
 };
@@ -15,11 +17,10 @@ use crate::{
     backend::BackendTrait,
     common::{
         create_render_node_block, create_render_node_label, create_render_node_line,
-        create_render_node_point, create_render_node_raster_from_topo, get_label_render_position,
-        merge_rects,
+        create_render_node_point, create_render_node_raster_from_topo, merge_rects,
     },
     hit_test::HitTestResult,
-    ir::{LabelRenderPosition, RenderData, RenderLayer},
+    ir::{LabelRenderPosition, RenderData, RenderLayer, RenderNode},
     resources::Resources,
 };
 
@@ -77,191 +78,219 @@ impl<B: BackendTrait> Cartographer<B> {
 
         let mut line_layers = BTreeMap::new();
 
-        for layer in document.layers.values() {
-            #[cfg(not(feature = "heap_alloc"))]
-            if !layer.visible {
-                continue;
+        // Create nodes, except for labels
+        // Pre-calculate bounds
+        iter_layers(&document.layers, |layer_data| match layer_data {
+            LayerData::Raster(layer) => {
+                let Some(palette) = layer
+                    .palette
+                    .map(|id| resources.palettes.get(&id))
+                    .flatten()
+                else {
+                    return;
+                };
+
+                #[cfg(feature = "heap_alloc")]
+                let palette = &palette.read();
+
+                let node = create_render_node_raster_from_topo(
+                    Rect::new((0.0, 0.0), (document.size.0 as f64, document.size.1 as f64)),
+                    &layer.data,
+                    palette,
+                );
+                rasters.push(node);
             }
-            #[cfg(feature = "heap_alloc")]
-            if !layer.read().visible {
-                continue;
-            }
+            LayerData::Vector(layer) => {
+                let symbol_collection = &resources.symbol_collection;
 
-            #[cfg(not(feature = "heap_alloc"))]
-            let layer_data = &layer.data;
-            #[cfg(feature = "heap_alloc")]
-            let layer_data = &layer.read().data;
-
-            match layer_data {
-                LayerData::Raster(layer) => {
-                    let Some(palette) = layer
-                        .palette
-                        .map(|id| resources.palettes.get(&id))
-                        .flatten()
-                    else {
-                        continue;
-                    };
-
+                for mark in layer.marks.values() {
                     #[cfg(feature = "heap_alloc")]
-                    let palette = &palette.read();
+                    let mark = &mark.read();
 
-                    let node = create_render_node_raster_from_topo(
-                        Rect::new((0.0, 0.0), (document.size.0 as f64, document.size.1 as f64)),
-                        &layer.data,
-                        palette,
-                    );
-                    rasters.push(node);
+                    match &mark.data {
+                        MarkData::Point { geo, symbol, .. } => {
+                            if let Some(symbol) = symbol
+                                .as_ref()
+                                .and_then(|symbol| symbol_collection.find_symbol(symbol))
+                            {
+                                #[cfg(feature = "heap_alloc")]
+                                let symbol = &symbol.read();
+
+                                if let SymbolStyle::Point { elements } = &symbol.style {
+                                    for element in elements {
+                                        #[cfg(feature = "heap_alloc")]
+                                        let element = &element.read();
+
+                                        let node = create_render_node_point(*geo, element);
+                                        self.layout_mark(mark.id, &node);
+
+                                        point_layer.add_node(node, mark.id);
+                                    }
+                                }
+                            }
+                        }
+                        MarkData::Line {
+                            geo,
+                            symbol,
+                            config,
+                            ..
+                        } => {
+                            if let Some(symbol) = symbol
+                                .as_ref()
+                                .and_then(|symbol| symbol_collection.find_symbol(symbol))
+                            {
+                                let layer = config
+                                    .as_ref()
+                                    .map(|config| config.layer)
+                                    .unwrap_or_default();
+                                let (backgrounds, foregrounds) = line_layers
+                                    .entry(layer)
+                                    .or_insert((RenderLayer::default(), RenderLayer::default()));
+
+                                #[cfg(feature = "heap_alloc")]
+                                let symbol = &symbol.read();
+
+                                if let SymbolStyle::Line { elements } = &symbol.style {
+                                    for element in elements {
+                                        #[cfg(feature = "heap_alloc")]
+                                        let element = &element.read();
+
+                                        let (stroke_nodes, fill_nodes) =
+                                            create_render_node_line(geo.clone(), element);
+
+                                        for node in &stroke_nodes {
+                                            self.layout_mark(mark.id, node);
+                                        }
+
+                                        for node in &fill_nodes {
+                                            self.layout_mark(mark.id, node);
+                                        }
+
+                                        backgrounds.add_nodes(stroke_nodes, mark.id);
+                                        foregrounds.add_nodes(fill_nodes, mark.id);
+                                    }
+                                }
+                            }
+                        }
+                        MarkData::Block { geo, symbol, .. } => {
+                            if let Some(symbol) = symbol
+                                .as_ref()
+                                .and_then(|symbol| symbol_collection.find_symbol(symbol))
+                            {
+                                #[cfg(feature = "heap_alloc")]
+                                let symbol = &symbol.read();
+
+                                if let SymbolStyle::Block { elements } = &symbol.style {
+                                    for element in elements {
+                                        #[cfg(feature = "heap_alloc")]
+                                        let element = &element.read();
+
+                                        let nodes = create_render_node_block(geo.clone(), element);
+
+                                        for node in &nodes {
+                                            self.layout_mark(mark.id, node);
+                                        }
+
+                                        block_layer.add_nodes(nodes, mark.id);
+                                    }
+                                }
+                            }
+                        }
+                        _ => {}
+                    }
                 }
-                LayerData::Vector(layer) => {
-                    let symbol_collection = &resources.symbol_collection;
+            }
+        });
 
-                    for mark in layer.marks.values() {
-                        #[cfg(feature = "heap_alloc")]
-                        let mark = &mark.read();
+        // Create label nodes
+        iter_layers(&document.layers, |layer_data| match layer_data {
+            LayerData::Vector(layer) => {
+                let symbol_collection = &resources.symbol_collection;
 
-                        match &mark.data {
-                            MarkData::Point { geo, symbol, label } => {
-                                if let Some(symbol) = symbol
-                                    .as_ref()
-                                    .and_then(|symbol| symbol_collection.find_symbol(symbol))
-                                {
+                for mark in layer.marks.values() {
+                    #[cfg(feature = "heap_alloc")]
+                    let mark = &mark.read();
+
+                    match &mark.data {
+                        MarkData::Point { symbol, label, .. } => {
+                            if let Some(symbol) = symbol
+                                .as_ref()
+                                .and_then(|symbol| symbol_collection.find_symbol(symbol))
+                            {
+                                #[cfg(feature = "heap_alloc")]
+                                let symbol = &symbol.read();
+
+                                if let Some(label) = label {
                                     #[cfg(feature = "heap_alloc")]
-                                    let symbol = &symbol.read();
+                                    let label = &label.read();
 
-                                    if let SymbolStyle::Point { elements } = &symbol.style {
-                                        for element in elements {
-                                            #[cfg(feature = "heap_alloc")]
-                                            let element = &element.read();
-
-                                            let node = create_render_node_point(*geo, element);
-                                            point_layer.add_node(node, mark.id);
-                                        }
-                                    }
-
-                                    if let Some(label) = label {
-                                        let node = create_render_node_label(
-                                            label.text.clone(),
-                                            get_label_render_position(
-                                                &label.position,
-                                                Some(mark.id),
-                                            ),
-                                            symbol.label_style.clone(),
-                                        );
-                                        label_layer.add_node(node, mark.id);
-                                    }
-                                }
-                            }
-                            MarkData::Line {
-                                geo,
-                                symbol,
-                                config,
-                                label,
-                                ..
-                            } => {
-                                if let Some(symbol) = symbol
-                                    .as_ref()
-                                    .and_then(|symbol| symbol_collection.find_symbol(symbol))
-                                {
-                                    let layer = config
-                                        .as_ref()
-                                        .map(|config| config.layer)
-                                        .unwrap_or_default();
-                                    let (backgrounds, foregrounds) =
-                                        line_layers.entry(layer).or_insert((
-                                            RenderLayer::default(),
-                                            RenderLayer::default(),
-                                        ));
-
-                                    #[cfg(feature = "heap_alloc")]
-                                    let symbol = &symbol.read();
-
-                                    if let SymbolStyle::Line { elements } = &symbol.style {
-                                        for element in elements {
-                                            #[cfg(feature = "heap_alloc")]
-                                            let element = &element.read();
-
-                                            let (stroke_nodes, fill_nodes) =
-                                                create_render_node_line(geo.clone(), element);
-                                            backgrounds.add_nodes(stroke_nodes, mark.id);
-                                            foregrounds.add_nodes(fill_nodes, mark.id);
-                                        }
-                                    }
-
-                                    if let Some(label) = label {
-                                        let node = create_render_node_label(
-                                            label.text.clone(),
-                                            get_label_render_position(
-                                                &label.position,
-                                                Some(mark.id),
-                                            ),
-                                            symbol.label_style.clone(),
-                                        );
-                                        label_layer.add_node(node, mark.id);
-                                    }
-                                }
-                            }
-                            MarkData::Block {
-                                geo, symbol, label, ..
-                            } => {
-                                if let Some(symbol) = symbol
-                                    .as_ref()
-                                    .and_then(|symbol| symbol_collection.find_symbol(symbol))
-                                {
-                                    #[cfg(feature = "heap_alloc")]
-                                    let symbol = &symbol.read();
-
-                                    if let SymbolStyle::Block { elements } = &symbol.style {
-                                        for element in elements {
-                                            #[cfg(feature = "heap_alloc")]
-                                            let element = &element.read();
-
-                                            let node =
-                                                create_render_node_block(geo.clone(), element);
-                                            block_layer.add_nodes(node, mark.id);
-                                        }
-                                    }
-
-                                    if let Some(label) = label {
-                                        let node = create_render_node_label(
-                                            label.text.clone(),
-                                            get_label_render_position(
-                                                &label.position,
-                                                Some(mark.id),
-                                            ),
-                                            symbol.label_style.clone(),
-                                        );
-                                        label_layer.add_node(node, mark.id);
-                                    }
-                                }
-                            }
-                            MarkData::Label(label) => {
-                                if let Some(style) = &label.style {
-                                    let position = match &label.position {
-                                        LabelPosition::Align(_) => {
-                                            LabelRenderPosition::Static(Point::default())
-                                        }
-                                        LabelPosition::Static(point) => {
-                                            LabelRenderPosition::Static(*point)
-                                        }
-                                        LabelPosition::Follow(path) => {
-                                            LabelRenderPosition::Follow(path.clone())
-                                        }
-                                    };
-
-                                    let node = create_render_node_label(
-                                        label.text.clone(),
-                                        position,
-                                        style.clone(),
+                                    let node = self.create_render_node_label(
+                                        mark.id,
+                                        label,
+                                        label.style.as_ref().unwrap_or(&symbol.label_style),
                                     );
                                     label_layer.add_node(node, mark.id);
                                 }
                             }
                         }
+                        MarkData::Line { symbol, label, .. } => {
+                            if let Some(symbol) = symbol
+                                .as_ref()
+                                .and_then(|symbol| symbol_collection.find_symbol(symbol))
+                            {
+                                #[cfg(feature = "heap_alloc")]
+                                let symbol = &symbol.read();
+
+                                if let Some(label) = label {
+                                    #[cfg(feature = "heap_alloc")]
+                                    let label = &label.read();
+
+                                    let node = self.create_render_node_label(
+                                        mark.id,
+                                        label,
+                                        label.style.as_ref().unwrap_or(&symbol.label_style),
+                                    );
+                                    label_layer.add_node(node, mark.id);
+                                }
+                            }
+                        }
+                        MarkData::Block { symbol, label, .. } => {
+                            if let Some(symbol) = symbol
+                                .as_ref()
+                                .and_then(|symbol| symbol_collection.find_symbol(symbol))
+                            {
+                                #[cfg(feature = "heap_alloc")]
+                                let symbol = &symbol.read();
+
+                                if let Some(label) = label {
+                                    #[cfg(feature = "heap_alloc")]
+                                    let label = &label.read();
+
+                                    let node = self.create_render_node_label(
+                                        mark.id,
+                                        label,
+                                        label.style.as_ref().unwrap_or(&symbol.label_style),
+                                    );
+                                    label_layer.add_node(node, mark.id);
+                                }
+                            }
+                        }
+                        MarkData::Label(label) => {
+                            #[cfg(feature = "heap_alloc")]
+                            let label = &label.read();
+
+                            if let Some(style) = &label.style {
+                                let node = self.create_render_node_label(mark.id, label, style);
+                                label_layer.add_node(node, mark.id);
+                            }
+                        }
                     }
                 }
             }
-        }
+            _ => {}
+        });
 
+        // Organise nodes
         self.render_data.add_layer(block_layer);
         for (_, (backgrounds, foregrounds)) in line_layers {
             self.render_data.add_layer(backgrounds);
@@ -272,32 +301,55 @@ impl<B: BackendTrait> Cartographer<B> {
 
         self.backend.clear();
 
+        // Raster render
         for node in &rasters {
             self.backend.render(node);
         }
 
+        // Vector render
         for layer in self.render_data.layers() {
             for (mark_id, nodes) in layer.nodes() {
-                let mut bbox = rect_zero();
-
                 for node in nodes {
                     let Some(bounds) = self.backend.render(node) else {
                         continue;
                     };
 
-                    if bbox.width() == 0.0 || bbox.height() == 0.0 {
-                        bbox = bounds;
-                        continue;
+                    if let RenderNode::Label(_) = node {
+                        if let Some(bbox) = self.bboxes.get(&mark_id) {
+                            merge_rects(*bbox, bounds);
+                        } else {
+                            self.bboxes.insert(*mark_id, bounds);
+                        }
                     }
+                }
+            }
+        }
 
-                    merge_rects(bbox, bounds);
+        #[cfg(not(feature = "heap_alloc"))]
+        type LayerStruct = Layer;
+        #[cfg(feature = "heap_alloc")]
+        type LayerStruct = std::sync::Arc<parking_lot::RwLock<Layer>>;
+
+        fn iter_layers<F>(layers: &IndexMap<u64, LayerStruct>, mut f: F)
+        where
+            F: FnMut(&LayerData),
+        {
+            for layer in layers.values() {
+                #[cfg(not(feature = "heap_alloc"))]
+                if !layer.visible {
+                    continue;
+                }
+                #[cfg(feature = "heap_alloc")]
+                if !layer.read().visible {
+                    continue;
                 }
 
-                if let Some(bounds) = self.bboxes.get(mark_id) {
-                    merge_rects(bbox, *bounds);
-                }
+                #[cfg(not(feature = "heap_alloc"))]
+                let layer_data = &layer.data;
+                #[cfg(feature = "heap_alloc")]
+                let layer_data = &layer.read().data;
 
-                self.bboxes.insert(*mark_id, bbox);
+                f(layer_data);
             }
         }
     }
@@ -324,5 +376,90 @@ impl<B: BackendTrait> Cartographer<B> {
 
     pub fn hit_test_many(&self, rect: Rect) -> Vec<HitTestResult> {
         todo!()
+    }
+
+    fn create_render_node_label(
+        &self,
+        mark_id: MarkId,
+        label: &Label,
+        style: &LabelStyle,
+    ) -> RenderNode {
+        // TODO apply label offset
+        let position = match &label.position {
+            LabelPosition::Align(label_align, margin) => {
+                let position = self
+                    .bboxes
+                    .get(&mark_id)
+                    .map(|mark_bounds| {
+                        let pseudo_node = create_render_node_label(
+                            label.text.clone(),
+                            LabelRenderPosition::Static(Point::default()),
+                            style.clone(),
+                        );
+                        let Some(label_bounds) = self.backend.render(&pseudo_node) else {
+                            return None;
+                        };
+
+                        let label_width = label_bounds.width();
+                        let label_height = label_bounds.height();
+
+                        let mut bounds = Rect::new((f64::MIN, f64::MIN), (f64::MAX, f64::MAX));
+
+                        match label_align {
+                            LabelAlign::Left => {
+                                bounds.set_min((
+                                    mark_bounds.min().x - margin - label_width,
+                                    mark_bounds.min().y
+                                        + (mark_bounds.height() - label_height) * 0.5,
+                                ));
+                            }
+                            LabelAlign::Top => {
+                                bounds.set_min((
+                                    mark_bounds.min().x + (mark_bounds.width() - label_width) * 0.5,
+                                    mark_bounds.min().y - margin - label_height,
+                                ));
+                            }
+                            LabelAlign::Right => {
+                                bounds.set_min((
+                                    mark_bounds.max().x + margin,
+                                    mark_bounds.min().y
+                                        + (mark_bounds.height() - label_height) * 0.5,
+                                ));
+                            }
+                            LabelAlign::Bottom => {
+                                bounds.set_min((
+                                    mark_bounds.min().x + (mark_bounds.width() - label_width) * 0.5,
+                                    mark_bounds.max().y + margin,
+                                ));
+                            }
+                        }
+
+                        bounds
+                            .set_max((bounds.min().x + label_width, bounds.min().y + label_height));
+
+                        Some(Point::new(bounds.min().x, bounds.min().y))
+                    })
+                    .flatten()
+                    .unwrap_or(Point::default());
+
+                LabelRenderPosition::Static(position)
+            }
+            LabelPosition::Follow(line) => LabelRenderPosition::Follow(line.clone()),
+            LabelPosition::Static(point) => LabelRenderPosition::Static(*point),
+        };
+
+        create_render_node_label(label.text.clone(), position, style.clone())
+    }
+
+    fn layout_mark(&mut self, mark_id: MarkId, node: &RenderNode) {
+        let Some(bounds) = self.backend.render(node) else {
+            return;
+        };
+
+        if let Some(bbox) = self.bboxes.get(&mark_id) {
+            merge_rects(*bbox, bounds);
+        } else {
+            self.bboxes.insert(mark_id, bounds);
+        }
     }
 }

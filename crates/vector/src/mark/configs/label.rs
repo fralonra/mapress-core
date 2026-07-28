@@ -11,10 +11,5 @@ pub struct LabelConfig {
         feature = "serde",
         serde(skip_serializing_if = "defaulted::Defaulted::is_defaulted")
     )]
-    pub letter_spacing: f64,
-    #[cfg_attr(
-        feature = "serde",
-        serde(skip_serializing_if = "defaulted::Defaulted::is_defaulted")
-    )]
     pub offset: Option<Point>,
 }

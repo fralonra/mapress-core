@@ -7,10 +7,19 @@ use defaulted::Defaulted;
     serde(default)
 )]
 pub struct TextDecoration {
-    #[serde(skip_serializing_if = "Defaulted::is_defaulted")]
+    #[cfg_attr(
+        feature = "serde",
+        serde(skip_serializing_if = "defaulted::Defaulted::is_defaulted")
+    )]
     pub line_through: bool,
-    #[serde(skip_serializing_if = "Defaulted::is_defaulted")]
+    #[cfg_attr(
+        feature = "serde",
+        serde(skip_serializing_if = "defaulted::Defaulted::is_defaulted")
+    )]
     pub overline: bool,
-    #[serde(skip_serializing_if = "Defaulted::is_defaulted")]
+    #[cfg_attr(
+        feature = "serde",
+        serde(skip_serializing_if = "defaulted::Defaulted::is_defaulted")
+    )]
     pub underline: bool,
 }

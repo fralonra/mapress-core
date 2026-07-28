@@ -1,4 +1,9 @@
+#[cfg(feature = "heap_alloc")]
+use std::sync::Arc;
+
 use mapress_primitives::{Line, Point, Polygon};
+#[cfg(feature = "heap_alloc")]
+use parking_lot::RwLock;
 
 use crate::{
     mark::{BlockConfig, Label, LineConfig},
@@ -79,9 +84,15 @@ pub enum MarkData {
             feature = "serde",
             serde(default, skip_serializing_if = "defaulted::Defaulted::is_defaulted")
         )]
+        #[cfg(not(feature = "heap_alloc"))]
         label: Option<Label>,
+        #[cfg(feature = "heap_alloc")]
+        label: Option<Arc<RwLock<Label>>>,
     },
+    #[cfg(not(feature = "heap_alloc"))]
     Label(Label),
+    #[cfg(feature = "heap_alloc")]
+    Label(Arc<RwLock<Label>>),
     Line {
         geo: Line,
         #[cfg_attr(
@@ -98,7 +109,10 @@ pub enum MarkData {
             feature = "serde",
             serde(default, skip_serializing_if = "defaulted::Defaulted::is_defaulted")
         )]
+        #[cfg(not(feature = "heap_alloc"))]
         label: Option<Label>,
+        #[cfg(feature = "heap_alloc")]
+        label: Option<Arc<RwLock<Label>>>,
     },
     Point {
         geo: Point,
@@ -111,7 +125,10 @@ pub enum MarkData {
             feature = "serde",
             serde(default, skip_serializing_if = "defaulted::Defaulted::is_defaulted")
         )]
+        #[cfg(not(feature = "heap_alloc"))]
         label: Option<Label>,
+        #[cfg(feature = "heap_alloc")]
+        label: Option<Arc<RwLock<Label>>>,
     },
 }
 
@@ -126,7 +143,10 @@ impl MarkData {
     }
 
     pub fn new_label(label: Label) -> Self {
-        MarkData::Label(label)
+        #[cfg(not(feature = "heap_alloc"))]
+        return MarkData::Label(label);
+        #[cfg(feature = "heap_alloc")]
+        return MarkData::Label(Arc::new(RwLock::new(label)));
     }
 
     pub fn new_line(geo: Line) -> Self {

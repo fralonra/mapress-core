@@ -30,13 +30,22 @@ pub enum FontWeight {
     serde(default)
 )]
 pub struct FontStyle {
-    #[serde(skip_serializing_if = "is_default_font_family")]
+    #[cfg_attr(
+        feature = "serde",
+        serde(skip_serializing_if = "is_default_font_family")
+    )]
     pub family: String,
-    #[serde(skip_serializing_if = "is_default_font_size")]
+    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "is_default_font_size"))]
     pub size: f64,
-    #[serde(skip_serializing_if = "Defaulted::is_defaulted")]
+    #[cfg_attr(
+        feature = "serde",
+        serde(skip_serializing_if = "defaulted::Defaulted::is_defaulted")
+    )]
     pub slant: FontSlant,
-    #[serde(skip_serializing_if = "Defaulted::is_defaulted")]
+    #[cfg_attr(
+        feature = "serde",
+        serde(skip_serializing_if = "defaulted::Defaulted::is_defaulted")
+    )]
     pub weight: FontWeight,
 }
 

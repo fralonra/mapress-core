@@ -135,23 +135,6 @@ pub fn create_render_node_raster_from_topo(
     RenderNode::Raster(RasterNode { rect, data })
 }
 
-pub fn get_label_render_position(
-    position: &LabelPosition,
-    mark_id: Option<MarkId>,
-) -> LabelRenderPosition {
-    match position {
-        LabelPosition::Align(label_align) => {
-            let Some(mark_id) = mark_id else {
-                return LabelRenderPosition::Static(Point::default());
-            };
-
-            LabelRenderPosition::Align(*label_align, mark_id)
-        }
-        LabelPosition::Follow(line) => LabelRenderPosition::Follow(line.clone()),
-        LabelPosition::Static(point) => LabelRenderPosition::Static(*point),
-    }
-}
-
 pub fn merge_rects(mut this: Rect, other: Rect) {
     this.set_min(Point::new(
         this.min().x.min(other.min().x),

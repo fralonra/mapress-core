@@ -7,5 +7,5 @@ edition.workspace = true
 geo-types = "0.7.19"
 
 [features]
-default = ["serde"]
+default = []
 serde = ["geo-types/serde"]

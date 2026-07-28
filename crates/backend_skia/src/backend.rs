@@ -3,17 +3,24 @@ use std::cell::{Cell, RefCell};
 use mapress_cartographer::{
     backend::BackendTrait,
     ir::{
-        BlockNode, LabelNode, LineNode, LineStyle, PointNode, PointStyle, RasterNode, RenderNode,
+        BlockNode, LabelNode, LabelRenderPosition, LineNode, LineStyle, PointNode, PointStyle,
+        RasterNode, RenderNode,
     },
 };
 use mapress_core::{
     primitives,
-    styles::{fill, line, pattern},
+    styles::{fill, font, line, pattern},
 };
 use skia_safe::{
-    AlphaType, Canvas, Color, ColorType, Data, FontMgr, ImageInfo, Paint, PaintCap, PaintJoin,
-    PaintStyle, Path, PathBuilder, PathEffect, Point, Rect, Surface, images,
-    surfaces::raster_n32_premul, svg::Dom,
+    AlphaType, Canvas, Color, ColorType, Data, FontMgr, FontStyle, ImageInfo, Paint, PaintCap,
+    PaintJoin, PaintStyle, Path, PathBuilder, PathEffect, Point, Rect, Surface,
+    font_style::{Slant, Weight, Width},
+    images,
+    surfaces::raster_n32_premul,
+    svg::Dom,
+    textlayout::{
+        Decoration, FontCollection, ParagraphBuilder, ParagraphStyle, TextDecoration, TextStyle,
+    },
 };
 
 pub struct SkiaBackend {
@@ -85,6 +92,7 @@ impl BackendTrait for SkiaBackend {
 
         let (width, height, src_x, src_y) = if let Some(bounds) = bounds {
             (
+                // TODO: handle rounding?
                 bounds.width() as i32,
                 bounds.height() as i32,
                 bounds.min().x as i32,
@@ -200,7 +208,74 @@ fn render_block(canvas: &Canvas, node: &BlockNode) -> Option<Rect> {
 }
 
 fn render_label(canvas: &Canvas, node: &LabelNode) -> Option<Rect> {
-    todo!()
+    let style = &node.style;
+
+    let mut font_collection = FontCollection::new();
+    font_collection.set_default_font_manager(FontMgr::default(), None);
+
+    let font = &style.font;
+    let weight = match font.weight {
+        font::FontWeight::Bold => Weight::BOLD,
+        font::FontWeight::Normal => Weight::NORMAL,
+        font::FontWeight::Thin => Weight::THIN,
+    };
+    let slant = match font.slant {
+        font::FontSlant::Italic => Slant::Italic,
+        font::FontSlant::Normal => Slant::Upright,
+        font::FontSlant::Oblique => Slant::Oblique,
+    };
+    let font_style = FontStyle::new(weight, Width::NORMAL, slant);
+    let color = Color::from_argb(style.fill.a, style.fill.r, style.fill.g, style.fill.b);
+
+    // TODO: stroke
+    let mut text_style = TextStyle::default();
+    text_style
+        .set_font_families(&[&font.family])
+        .set_font_size(font.size as f32)
+        .set_font_style(font_style)
+        .set_letter_spacing(style.letter_spacing as f32)
+        .set_color(color);
+
+    let mut ty = TextDecoration::NO_DECORATION;
+    if style.decoration.line_through {
+        ty = ty.union(TextDecoration::LINE_THROUGH);
+    }
+    if style.decoration.overline {
+        ty = ty.union(TextDecoration::OVERLINE);
+    }
+    if style.decoration.underline {
+        ty = ty.union(TextDecoration::UNDERLINE);
+    }
+    let decoration = Decoration {
+        ty,
+        // mode: TextDecorationMode::Through,
+        color,
+        ..Default::default()
+    };
+    text_style.set_decoration(&decoration);
+
+    let mut builder = ParagraphBuilder::new(&ParagraphStyle::default(), font_collection);
+    builder.push_style(&text_style);
+    builder.add_text(node.text.clone());
+
+    let bounds = match node.position {
+        LabelRenderPosition::Follow(_) => todo!(),
+        LabelRenderPosition::Static(position) => {
+            let position = (position.x() as f32, position.y() as f32);
+
+            let mut paragraph = builder.build();
+            paragraph.layout(f32::MAX);
+
+            paragraph.paint(canvas, position);
+
+            let width = paragraph.longest_line();
+            let height = paragraph.height();
+
+            Rect::from_point_and_size(position, (width, height))
+        }
+    };
+
+    Some(bounds)
 }
 
 fn render_line(canvas: &Canvas, node: &LineNode) -> Option<Rect> {
@@ -215,7 +290,7 @@ fn render_line(canvas: &Canvas, node: &LineNode) -> Option<Rect> {
     let mut points = path.points();
     let start_point = points.next().unwrap();
 
-    let mut path_builder = PathBuilder::new();
+    let mut path_builder = PathBuilder::default();
     path_builder.move_to(point_to_skpoint(start_point));
 
     while let Some(point) = points.next() {
