@@ -224,6 +224,10 @@ impl<B: BackendTrait> Cartographer<B> {
                                     #[cfg(feature = "heap_alloc")]
                                     let label = &label.read();
 
+                                    if label.text.is_empty() {
+                                        return;
+                                    }
+
                                     let node = self.create_render_node_label(
                                         mark.id,
                                         label,
@@ -244,6 +248,10 @@ impl<B: BackendTrait> Cartographer<B> {
                                 if let Some(label) = label {
                                     #[cfg(feature = "heap_alloc")]
                                     let label = &label.read();
+
+                                    if label.text.is_empty() {
+                                        return;
+                                    }
 
                                     let node = self.create_render_node_label(
                                         mark.id,
@@ -266,6 +274,10 @@ impl<B: BackendTrait> Cartographer<B> {
                                     #[cfg(feature = "heap_alloc")]
                                     let label = &label.read();
 
+                                    if label.text.is_empty() {
+                                        return;
+                                    }
+
                                     let node = self.create_render_node_label(
                                         mark.id,
                                         label,
@@ -278,6 +290,10 @@ impl<B: BackendTrait> Cartographer<B> {
                         MarkData::Label(label) => {
                             #[cfg(feature = "heap_alloc")]
                             let label = &label.read();
+
+                            if label.text.is_empty() {
+                                return;
+                            }
 
                             if let Some(style) = &label.style {
                                 let node = self.create_render_node_label(mark.id, label, style);
