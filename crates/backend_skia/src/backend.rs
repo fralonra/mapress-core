@@ -26,6 +26,9 @@ use skia_safe::{
 pub struct SkiaBackend {
     surface: RefCell<Surface>,
 
+    font_collection: RefCell<FontCollection>,
+    fonts_loaded: Cell<bool>,
+
     pivot: Cell<(f32, f32)>,
     scale: Cell<f32>,
     translate_x: Cell<f32>,
@@ -44,6 +47,14 @@ impl BackendTrait for SkiaBackend {
     }
 
     fn render(&self, node: &RenderNode) -> Option<primitives::Rect> {
+        // TODO: fix this trick
+        if !self.fonts_loaded.get() {
+            self.font_collection
+                .borrow_mut()
+                .set_default_font_manager(FontMgr::default(), None);
+            self.fonts_loaded.set(true);
+        }
+
         let mut surface = self.surface.borrow_mut();
 
         let canvas = surface.canvas();
@@ -64,7 +75,7 @@ impl BackendTrait for SkiaBackend {
             RenderNode::Point(node) => render_point(canvas, node),
             RenderNode::Line(node) => render_line(canvas, node),
             RenderNode::Block(node) => render_block(canvas, node),
-            RenderNode::Label(node) => render_label(canvas, node),
+            RenderNode::Label(node) => render_label(canvas, node, &self.font_collection.borrow()),
             RenderNode::Raster(node) => render_raster(canvas, node),
         }
         .map(|bounds| {
@@ -133,8 +144,13 @@ impl SkiaBackend {
         let surface = raster_n32_premul((width.max(1), height.max(1))).unwrap();
         let surface = RefCell::new(surface);
 
+        let font_collection = FontCollection::new();
+        let font_collection = RefCell::new(font_collection);
+
         SkiaBackend {
             surface,
+            font_collection,
+            fonts_loaded: Cell::new(false),
             pivot: Cell::new((0.0, 0.0)),
             scale: Cell::new(1.0),
             translate_x: Cell::new(0.0),
@@ -207,11 +223,12 @@ fn render_block(canvas: &Canvas, node: &BlockNode) -> Option<Rect> {
     todo!()
 }
 
-fn render_label(canvas: &Canvas, node: &LabelNode) -> Option<Rect> {
+fn render_label(
+    canvas: &Canvas,
+    node: &LabelNode,
+    font_collection: &FontCollection,
+) -> Option<Rect> {
     let style = &node.style;
-
-    let mut font_collection = FontCollection::new();
-    font_collection.set_default_font_manager(FontMgr::default(), None);
 
     let font = &style.font;
     let weight = match font.weight {
