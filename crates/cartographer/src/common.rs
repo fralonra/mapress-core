@@ -1,16 +1,16 @@
+use contour::ContourBuilder;
+use geo::Simplify;
 use mapress_core::{
     primitives::{Line, Point, Polygon, Rect},
     raster::palette::Palette,
     styles::{
+        color::Color,
         fill::Fill,
         label::LabelStyle,
         line::{LineCap, LineJoin},
         stroke::Stroke,
     },
-    vector::{
-        mark::{LabelPosition, MarkId},
-        symbol::{BlockElement, LineElement, PointElement},
-    },
+    vector::symbol::{BlockElement, LineElement, PointElement},
 };
 
 use crate::ir::{
@@ -103,18 +103,20 @@ pub fn create_render_node_point(position: Point, style: &PointElement) -> Render
     })
 }
 
-pub fn create_render_node_raster_from_image(rect: Rect, data: &[u8]) -> RenderNode {
+pub fn create_render_node_raster_from_image(bounds: Rect, data: &[u8]) -> RenderNode {
     RenderNode::Raster(RasterNode {
-        rect,
+        bounds,
         data: data.to_owned(),
     })
 }
 
 pub fn create_render_node_raster_from_topo(
-    rect: Rect,
+    bounds: Rect,
     raw: &[f64],
     palette: &Palette,
-) -> RenderNode {
+) -> Vec<RenderNode> {
+    let mut nodes = vec![];
+
     let mut data = vec![0; raw.len() * 4];
     let mut index = 0;
     for value in raw {
@@ -131,8 +133,67 @@ pub fn create_render_node_raster_from_topo(
         }
         index += 4
     }
+    nodes.push(RenderNode::Raster(RasterNode { bounds, data }));
 
-    RenderNode::Raster(RasterNode { rect, data })
+    let (thresholds, colors): (Vec<f64>, Vec<Color>) = palette.get_contours().unzip();
+
+    let builder = ContourBuilder::new(bounds.width() as usize, bounds.height() as usize, false);
+    match builder.lines(raw, &thresholds) {
+        Ok(lines) => {
+            let mut chunked_paths = vec![];
+
+            for (index, line) in lines.iter().enumerate() {
+                for path in &line.geometry().0 {
+                    // TODO: other natural fix?
+                    let path = path.simplify(1.0);
+
+                    let mut is_last_point_at_edge = false;
+                    let mut chunked_path = Line::empty();
+                    for coord in &path.0 {
+                        let is_point_at_edge = coord.x as usize == 0
+                            || coord.y as usize == 0
+                            || coord.x as usize == bounds.width() as usize
+                            || coord.y as usize == bounds.height() as usize;
+
+                        if is_last_point_at_edge && is_point_at_edge {
+                            if chunked_path.0.len() > 1 {
+                                chunked_paths.push((chunked_path, index));
+                            }
+                            chunked_path = Line::empty();
+                        }
+                        chunked_path.0.push(*coord);
+
+                        is_last_point_at_edge = is_point_at_edge;
+                    }
+
+                    if chunked_path.0.len() > 1 {
+                        chunked_paths.push((chunked_path, index));
+                    }
+                }
+            }
+
+            for (path, index) in chunked_paths {
+                let color = colors[index];
+
+                nodes.push(RenderNode::Line(LineNode {
+                    path,
+                    style: LineStyle {
+                        dash_array: vec![],
+                        dash_offset: 0.0,
+                        fill: Fill::Color(color),
+                        line_cap: LineCap::default(),
+                        line_join: LineJoin::default(),
+                        width: 1.0,
+                    },
+                }));
+            }
+        }
+        Err(err) => {
+            log::error!("Failed to calculate contour lines: {}", err);
+        }
+    }
+
+    nodes
 }
 
 pub fn merge_rects(mut this: Rect, other: Rect) {

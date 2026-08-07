@@ -372,23 +372,23 @@ fn render_point(canvas: &Canvas, node: &PointNode) -> Option<Rect> {
 }
 
 fn render_raster(canvas: &Canvas, node: &RasterNode) -> Option<Rect> {
-    let RasterNode { rect, data } = node;
+    let RasterNode { bounds, data } = node;
 
     let Some(image) = images::raster_from_data(
         &ImageInfo::new(
-            (rect.width() as i32, rect.height() as i32),
+            (bounds.width() as i32, bounds.height() as i32),
             ColorType::RGBA8888,
             AlphaType::Premul,
             None,
         ),
         Data::new_copy(data),
-        rect.width() as usize * 4,
+        bounds.width() as usize * 4,
     ) else {
         log::warn!("Failed to create image from raster data");
         return None;
     };
 
-    let topleft = rect.min();
+    let topleft = bounds.min();
     let bounds = Rect::from(image.bounds());
 
     canvas.draw_image(image, point_to_skpoint(topleft), None);

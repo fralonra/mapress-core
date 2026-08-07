@@ -61,13 +61,21 @@ impl Palette {
     pub fn get_color(&self, value: f64) -> Option<Color> {
         self.stops
             .iter()
-            .find(|stop| value <= stop.max)
+            .find(|stop| value < stop.max)
             .map(|stop| match &stop.pattern {
                 PaletteStopPattern::Color(color) => color.clone(),
                 PaletteStopPattern::Gradient(gradient) => {
                     gradient.evaluate(value).unwrap_or_default()
                 }
             })
+    }
+
+    pub fn get_contours(&self) -> impl Iterator<Item = (f64, Color)> {
+        self.stops
+            .iter()
+            .filter(|stop| stop.border.is_some())
+            .map(|stop| (stop.max, stop.border.clone().unwrap()))
+            .into_iter()
     }
 
     pub fn remove_stop(&mut self, stop: &PaletteStopItem) {

@@ -9,9 +9,15 @@ use mapress_core::{
         gradient::{Gradient, GradientFormula},
         palette::{Palette, PaletteStop, PaletteStopPattern},
     },
-    styles::{color::Color, fill::Fill, label::LabelStyle, pattern::Pattern, stroke::Stroke},
+    styles::{
+        color::Color,
+        fill::Fill,
+        label::{LabelAlign, LabelStyle},
+        pattern::Pattern,
+        stroke::Stroke,
+    },
     vector::{
-        mark::{Mark, MarkData},
+        mark::{Label, LabelPosition, Mark, MarkData},
         symbol::{LineElement, PointElement, Symbol, SymbolRef, SymbolSet, SymbolStyle},
     },
 };
@@ -45,7 +51,10 @@ fn main() {
                     },
                 }],
             },
-            label_style: LabelStyle::default(),
+            label_style: LabelStyle {
+                fill: Color::new_rgb(0, 0, 0),
+                ..Default::default()
+            },
         },
     );
     symbol_set.data.insert(
@@ -65,7 +74,10 @@ fn main() {
                     ..Default::default()
                 }],
             },
-            label_style: LabelStyle::default(),
+            label_style: LabelStyle {
+                fill: Color::new_rgb(0, 0, 0),
+                ..Default::default()
+            },
         },
     );
 
@@ -73,7 +85,7 @@ fn main() {
     palette.add_stop(PaletteStop {
         max: 0.0,
         pattern: PaletteStopPattern::Color(Color::new_rgb(30, 144, 255)),
-        border: None,
+        border: Some(Color::new_rgb(130, 10, 10)),
     });
     palette.add_stop(PaletteStop {
         max: 1.0,
@@ -117,37 +129,44 @@ fn main() {
                 data: MarkData::Point {
                     geo: Point::new(20.0, 20.0),
                     symbol: Some(SymbolRef::new(symbol_set.id, 0)),
-                    label: None,
+                    label: Some(Label {
+                        text: "Test".to_owned(),
+                        position: LabelPosition::Align(LabelAlign::Bottom, -4.0),
+                        style: None,
+                        config: None,
+                    }),
                 },
             },
         );
-        // data.marks.insert(
-        //     1,
-        //     Mark {
-        //         id: 1,
-        //         data: MarkData::Point {
-        //             geo: Point::new(0.0, 0.0),
-        //             symbol: Some(SymbolRef::new(symbol_set.id, 0)),
-        //             label: None,
-        //         },
-        //     },
-        // );
+        data.marks.insert(
+            1,
+            Mark {
+                id: 1,
+                data: MarkData::Point {
+                    geo: Point::new(100.0, 100.0),
+                    symbol: Some(SymbolRef::new(symbol_set.id, 0)),
+                    label: Some(Label {
+                        text: "Test1".to_owned(),
+                        position: LabelPosition::Align(LabelAlign::Top, -12.0),
+                        style: None,
+                        config: None,
+                    }),
+                },
+            },
+        );
         data.marks.insert(
             2,
             Mark {
                 id: 2,
-                data: MarkData::Line {
-                    geo: vec![
-                        (10.0, 20.0),
-                        (15.0, 27.0),
-                        (105.0, 27.0),
-                        (25.0, 127.0),
-                        (105.0, 288.0),
-                    ]
-                    .into(),
-                    symbol: Some(SymbolRef::new(symbol_set.id, 1)),
-                    config: None,
-                    label: None,
+                data: MarkData::Point {
+                    geo: Point::new(120.0, 300.0),
+                    symbol: Some(SymbolRef::new(symbol_set.id, 0)),
+                    label: Some(Label {
+                        text: "Test2".to_owned(),
+                        position: LabelPosition::Align(LabelAlign::Right, 4.0),
+                        style: None,
+                        config: None,
+                    }),
                 },
             },
         );
@@ -155,14 +174,49 @@ fn main() {
             3,
             Mark {
                 id: 3,
-                data: MarkData::Line {
-                    geo: vec![(0.0, 50.0), (150.0, 47.0)].into(),
-                    symbol: Some(SymbolRef::new(symbol_set.id, 1)),
-                    config: None,
-                    label: None,
+                data: MarkData::Point {
+                    geo: Point::new(230.0, 120.0),
+                    symbol: Some(SymbolRef::new(symbol_set.id, 0)),
+                    label: Some(Label {
+                        text: "Test3".to_owned(),
+                        position: LabelPosition::Align(LabelAlign::Left, 0.0),
+                        style: None,
+                        config: None,
+                    }),
                 },
             },
         );
+        // data.marks.insert(
+        //     2,
+        //     Mark {
+        //         id: 2,
+        //         data: MarkData::Line {
+        //             geo: vec![
+        //                 (10.0, 20.0),
+        //                 (15.0, 27.0),
+        //                 (105.0, 27.0),
+        //                 (25.0, 127.0),
+        //                 (105.0, 288.0),
+        //             ]
+        //             .into(),
+        //             symbol: Some(SymbolRef::new(symbol_set.id, 1)),
+        //             config: None,
+        //             label: None,
+        //         },
+        //     },
+        // );
+        // data.marks.insert(
+        //     3,
+        //     Mark {
+        //         id: 3,
+        //         data: MarkData::Line {
+        //             geo: vec![(0.0, 50.0), (150.0, 47.0)].into(),
+        //             symbol: Some(SymbolRef::new(symbol_set.id, 1)),
+        //             config: None,
+        //             label: None,
+        //         },
+        //     },
+        // );
     }
     doc.layers.insert(1, layer);
 
@@ -172,7 +226,8 @@ fn main() {
 
     let backend = SkiaBackend::new(400, 400);
     let mut cartographer = Cartographer::new(backend);
-    cartographer.backend().scale(8.0);
+    // cartographer.backend().set_pivot(200.0, 200.0);
+    // cartographer.backend().scale(8.0);
     cartographer.draw(&doc, &resources);
 
     let data = cartographer

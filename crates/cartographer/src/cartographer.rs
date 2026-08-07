@@ -93,12 +93,12 @@ impl<B: BackendTrait> Cartographer<B> {
                 #[cfg(feature = "heap_alloc")]
                 let palette = &palette.read();
 
-                let node = create_render_node_raster_from_topo(
+                let mut nodes = create_render_node_raster_from_topo(
                     Rect::new((0.0, 0.0), (document.size.0 as f64, document.size.1 as f64)),
                     &layer.data,
                     palette,
                 );
-                rasters.push(node);
+                rasters.append(&mut nodes);
             }
             LayerData::Vector(layer) => {
                 let symbol_collection = &resources.symbol_collection;

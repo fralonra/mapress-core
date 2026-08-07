@@ -4,6 +4,7 @@ version.workspace = true
 edition.workspace = true
 
 [dependencies]
+contour = "0.13.1"
 geo = "0.33.1"
 indexmap = { workspace = true }
 log = { workspace = true }
