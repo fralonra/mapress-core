@@ -391,7 +391,18 @@ impl<B: BackendTrait> Cartographer<B> {
     }
 
     pub fn hit_test_many(&self, rect: Rect) -> Vec<HitTestResult> {
-        todo!()
+        let mut ids = vec![];
+
+        for (mark_id, bounds) in &self.bboxes {
+            if rect.contains(bounds) {
+                ids.push(HitTestResult {
+                    mark: *mark_id,
+                    bounds: *bounds,
+                });
+            }
+        }
+
+        ids
     }
 
     fn create_render_node_label(
