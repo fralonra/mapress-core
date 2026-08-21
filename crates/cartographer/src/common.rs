@@ -21,18 +21,27 @@ use crate::ir::{
 pub fn create_render_node_block(shape: Polygon, style: &BlockElement) -> Vec<RenderNode> {
     let mut nodes = vec![];
 
-    for stroke in &style.stroke {
-        nodes.append(&mut create_render_node_line(shape.exterior().clone(), stroke).0);
-    }
-
     if let Some(fill) = &style.fill {
         nodes.push(RenderNode::Block(BlockNode {
-            shape,
+            shape: shape.clone(),
             style: BlockStyle {
                 extend_rule: style.extend_rule,
                 fill: fill.clone(),
             },
         }));
+    }
+
+    for stroke in &style.stroke {
+        let (stroke_nodes, fill_nodes) =
+            &mut create_render_node_line(shape.exterior().clone(), stroke);
+        nodes.append(fill_nodes);
+        nodes.append(stroke_nodes);
+
+        for interior in shape.interiors() {
+            let (stroke_nodes, fill_nodes) = &mut create_render_node_line(interior.clone(), stroke);
+            nodes.append(fill_nodes);
+            nodes.append(stroke_nodes);
+        }
     }
 
     nodes

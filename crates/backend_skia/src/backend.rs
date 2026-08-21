@@ -3,8 +3,8 @@ use std::cell::{Cell, RefCell};
 use mapress_cartographer::{
     backend::BackendTrait,
     ir::{
-        BlockNode, LabelNode, LabelRenderPosition, LineNode, LineStyle, PointNode, PointStyle,
-        RasterNode, RenderNode,
+        BlockNode, BlockStyle, LabelNode, LabelRenderPosition, LineNode, LineStyle, PointNode,
+        PointStyle, RasterNode, RenderNode,
     },
 };
 use mapress_core::{
@@ -13,7 +13,7 @@ use mapress_core::{
 };
 use skia_safe::{
     AlphaType, Canvas, Color, ColorType, Data, FontMgr, FontStyle, ImageInfo, Paint, PaintCap,
-    PaintJoin, PaintStyle, Path, PathBuilder, PathEffect, Point, Rect, Surface,
+    PaintJoin, PaintStyle, Path, PathBuilder, PathEffect, PathFillType, Point, Rect, Surface,
     font_style::{Slant, Weight, Width},
     images,
     surfaces::raster_n32_premul,
@@ -165,6 +165,25 @@ fn default_paint() -> Paint {
     paint
 }
 
+fn paint_from_block_style(style: &BlockStyle) -> Paint {
+    let BlockStyle { extend_rule, fill } = style;
+
+    let mut paint = default_paint();
+    paint.set_style(PaintStyle::Fill);
+
+    match fill {
+        fill::Fill::Color(color) => {
+            paint.set_color(Color::from_rgb(color.r, color.g, color.b));
+        }
+        fill::Fill::Pattern(pattern) => match pattern {
+            pattern::Pattern::Svg { .. } => {}
+            _ => {}
+        },
+    };
+
+    paint
+}
+
 fn paint_from_line_style(style: &LineStyle) -> Paint {
     let LineStyle {
         dash_array,
@@ -220,7 +239,44 @@ where
 }
 
 fn render_block(canvas: &Canvas, node: &BlockNode) -> Option<Rect> {
-    todo!()
+    let BlockNode { shape, style } = node;
+
+    let exterior = shape.exterior();
+    if exterior.0.len() < 2 {
+        return None;
+    }
+
+    let paint = paint_from_block_style(style);
+
+    let mut points = exterior.points();
+    let start_point = points.next().unwrap();
+
+    let mut path_builder = PathBuilder::default();
+    path_builder
+        .set_fill_type(PathFillType::EvenOdd)
+        .move_to(point_to_skpoint(start_point));
+
+    while let Some(point) = points.next() {
+        path_builder.line_to(point_to_skpoint(point));
+    }
+
+    let interiors = shape.interiors();
+    for interior in interiors {
+        let mut points = interior.points();
+        let start_point = points.next().unwrap();
+
+        path_builder.move_to(point_to_skpoint(start_point));
+
+        while let Some(point) = points.next() {
+            path_builder.line_to(point_to_skpoint(point));
+        }
+    }
+
+    let path = Path::from(path_builder);
+
+    canvas.draw_path(&path, &paint);
+
+    Some(*path.bounds())
 }
 
 fn render_label(
