@@ -12,10 +12,11 @@ const DEFAULT_FILL: Color = Color {
 #[derive(Debug, Clone, Copy)]
 #[cfg_attr(feature = "serde", derive(serde::Deserialize, serde::Serialize))]
 pub enum LabelAlign {
-    Left,
-    Top,
-    Right,
-    Bottom,
+    Center,
+    Left(f64),
+    Top(f64),
+    Right(f64),
+    Bottom(f64),
 }
 
 #[derive(Debug, Clone, Defaulted)]

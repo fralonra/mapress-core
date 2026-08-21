@@ -6,14 +6,14 @@ use crate::mark::configs::LabelConfig;
 #[derive(Debug, Clone)]
 #[cfg_attr(feature = "serde", derive(serde::Deserialize, serde::Serialize))]
 pub enum LabelPosition {
-    Align(LabelAlign, f64),
+    Align(LabelAlign),
     Follow(Line),
     Static(Point),
 }
 
 impl Default for LabelPosition {
     fn default() -> Self {
-        LabelPosition::Align(LabelAlign::Bottom, 4.0)
+        LabelPosition::Align(LabelAlign::Bottom(4.0))
     }
 }
 

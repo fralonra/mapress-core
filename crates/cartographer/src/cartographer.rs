@@ -413,7 +413,7 @@ impl<B: BackendTrait> Cartographer<B> {
     ) -> RenderNode {
         // TODO apply label offset
         let position = match &label.position {
-            LabelPosition::Align(label_align, margin) => {
+            LabelPosition::Align(label_align) => {
                 let position = self
                     .bboxes
                     .get(&mark_id)
@@ -433,27 +433,34 @@ impl<B: BackendTrait> Cartographer<B> {
                         let mut bounds = Rect::new((f64::MIN, f64::MIN), (f64::MAX, f64::MAX));
 
                         match label_align {
-                            LabelAlign::Left => {
+                            LabelAlign::Center => {
+                                bounds.set_min((
+                                    mark_bounds.min().x + (mark_bounds.width() - label_width) * 0.5,
+                                    mark_bounds.min().y
+                                        + (mark_bounds.height() - label_height) * 0.5,
+                                ));
+                            }
+                            LabelAlign::Left(margin) => {
                                 bounds.set_min((
                                     mark_bounds.min().x - margin - label_width,
                                     mark_bounds.min().y
                                         + (mark_bounds.height() - label_height) * 0.5,
                                 ));
                             }
-                            LabelAlign::Top => {
+                            LabelAlign::Top(margin) => {
                                 bounds.set_min((
                                     mark_bounds.min().x + (mark_bounds.width() - label_width) * 0.5,
                                     mark_bounds.min().y - margin - label_height,
                                 ));
                             }
-                            LabelAlign::Right => {
+                            LabelAlign::Right(margin) => {
                                 bounds.set_min((
                                     mark_bounds.max().x + margin,
                                     mark_bounds.min().y
                                         + (mark_bounds.height() - label_height) * 0.5,
                                 ));
                             }
-                            LabelAlign::Bottom => {
+                            LabelAlign::Bottom(margin) => {
                                 bounds.set_min((
                                     mark_bounds.min().x + (mark_bounds.width() - label_width) * 0.5,
                                     mark_bounds.max().y + margin,
