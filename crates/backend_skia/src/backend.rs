@@ -19,7 +19,8 @@ use skia_safe::{
     surfaces::raster_n32_premul,
     svg::Dom,
     textlayout::{
-        Decoration, FontCollection, ParagraphBuilder, ParagraphStyle, TextDecoration, TextStyle,
+        Decoration, FontCollection, ParagraphBuilder, ParagraphStyle, TextDecoration,
+        TextDecorationMode, TextStyle,
     },
 };
 
@@ -321,7 +322,10 @@ fn render_label(
     }
     let decoration = Decoration {
         ty,
-        // mode: TextDecorationMode::Through,
+        // TODO: Setting to the default decoration mode `TextDecorationMode::Gaps`,
+        // will not render the underline if `TextDecoration::UNDERLINE` is the
+        // only decoration. Seems like a bug with Skia??
+        mode: TextDecorationMode::Through,
         color,
         ..Default::default()
     };
