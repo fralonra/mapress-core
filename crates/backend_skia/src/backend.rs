@@ -12,8 +12,9 @@ use mapress_core::{
     styles::{fill, font, line, pattern},
 };
 use skia_safe::{
-    AlphaType, Canvas, Color, ColorType, Data, FontMgr, FontStyle, ImageInfo, Paint, PaintCap,
-    PaintJoin, PaintStyle, Path, PathBuilder, PathEffect, PathFillType, Point, Rect, Surface,
+    AlphaType, Canvas, Color, ColorType, ContourMeasureIter, Data, FontMgr, FontStyle, ImageInfo,
+    Paint, PaintCap, PaintJoin, PaintStyle, Path, PathBuilder, PathEffect, PathFillType, Point,
+    RSXform, Rect, Surface, TextBlob,
     font_style::{Slant, Weight, Width},
     images,
     surfaces::raster_n32_premul,
@@ -231,6 +232,20 @@ fn paint_from_line_style(style: &LineStyle) -> Paint {
     paint
 }
 
+fn path_to_skpath(path: &primitives::Line) -> Path {
+    let mut points = path.points();
+    let start_point = points.next().unwrap();
+
+    let mut path_builder = PathBuilder::default();
+    path_builder.move_to(point_to_skpoint(start_point));
+
+    while let Some(point) = points.next() {
+        path_builder.line_to(point_to_skpoint(point));
+    }
+
+    Path::from(path_builder)
+}
+
 fn point_to_skpoint<P>(point: P) -> Point
 where
     P: Into<primitives::Point>,
@@ -335,13 +350,68 @@ fn render_label(
     builder.push_style(&text_style);
     builder.add_text(node.text.clone());
 
-    let bounds = match node.position {
-        LabelRenderPosition::Follow(_) => todo!(),
+    let mut paragraph = builder.build();
+    paragraph.layout(f32::MAX);
+
+    let bounds = match &node.position {
+        LabelRenderPosition::Follow((path, rotate)) => {
+            let path = path_to_skpath(&path);
+
+            let mut iter = ContourMeasureIter::new(&path, false, None);
+            let Some(measure) = iter.next() else {
+                return None;
+            };
+
+            paragraph.visit(|_, info| {
+                let Some(info) = info else {
+                    return;
+                };
+
+                let glyphs = info.glyphs();
+                if glyphs.is_empty() {
+                    return;
+                }
+
+                let positions = info.positions();
+
+                let mut widths = vec![0.0; glyphs.len()];
+                info.font().get_widths(glyphs, &mut widths);
+
+                let mut transforms = Vec::with_capacity(glyphs.len());
+
+                for i in 0..glyphs.len() {
+                    let glyph_center = positions[i].x + widths[i] * 0.5;
+
+                    if let Some((pos, tangent)) = measure.pos_tan(glyph_center + i as f32 * 10.0) {
+                        let (cos, sin) = if *rotate {
+                            (tangent.x, tangent.y)
+                        } else {
+                            (1.0, 0.0)
+                        };
+
+                        let anchor_x = widths[i] * 0.5;
+                        let anchor_y = positions[i].y;
+
+                        let tx = pos.x - (cos * anchor_x - sin * anchor_y);
+                        let ty = pos.y - (sin * anchor_x + cos * anchor_y);
+
+                        transforms.push(RSXform::new(cos, sin, Point::new(tx, ty)));
+                    } else {
+                        break;
+                    }
+                }
+
+                if let Some(blob) =
+                    TextBlob::from_rsxform(&glyphs[..transforms.len()], &transforms, info.font())
+                {
+                    canvas.draw_text_blob(&blob, (0.0, 0.0), &default_paint());
+                }
+            });
+
+            *path.bounds()
+        }
         LabelRenderPosition::Static(position) => {
             let position = (position.x() as f32, position.y() as f32);
-
-            let mut paragraph = builder.build();
-            paragraph.layout(f32::MAX);
 
             paragraph.paint(canvas, position);
 
@@ -363,19 +433,7 @@ fn render_line(canvas: &Canvas, node: &LineNode) -> Option<Rect> {
     }
 
     let paint = paint_from_line_style(style);
-
-    let mut points = path.points();
-    let start_point = points.next().unwrap();
-
-    let mut path_builder = PathBuilder::default();
-    path_builder.move_to(point_to_skpoint(start_point));
-
-    while let Some(point) = points.next() {
-        path_builder.line_to(point_to_skpoint(point));
-    }
-
-    let path = Path::from(path_builder);
-
+    let path = path_to_skpath(path);
     canvas.draw_path(&path, &paint);
 
     Some(*path.bounds())

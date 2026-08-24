@@ -5,7 +5,7 @@ use mapress_core::{
 
 #[derive(Debug, Clone)]
 pub enum LabelRenderPosition {
-    Follow(Line),
+    Follow((Line, bool)),
     Static(Point),
 }
 
