@@ -478,7 +478,7 @@ impl<B: BackendTrait> Cartographer<B> {
 
                 LabelRenderPosition::Static(position)
             }
-            LabelPosition::Follow(line) => LabelRenderPosition::Follow(line.clone()),
+            LabelPosition::Follow(config) => LabelRenderPosition::Follow(config.clone()),
             LabelPosition::Static(point) => LabelRenderPosition::Static(*point),
         };
 

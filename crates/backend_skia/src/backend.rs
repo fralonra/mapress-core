@@ -234,7 +234,9 @@ fn paint_from_line_style(style: &LineStyle) -> Paint {
 
 fn path_to_skpath(path: &primitives::Line) -> Path {
     let mut points = path.points();
-    let start_point = points.next().unwrap();
+    let Some(start_point) = points.next() else {
+        return Path::new();
+    };
 
     let mut path_builder = PathBuilder::default();
     path_builder.move_to(point_to_skpoint(start_point));

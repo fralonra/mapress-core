@@ -1,21 +1,23 @@
 use std::{fs::File, io::BufReader, path::Path};
 
-use serde::de::DeserializeOwned;
+use binrw::BinRead;
+use mapress_core::project::Project;
 
-use crate::Error;
+use crate::{Error, Mpp};
 
-pub fn read_from_file<P, T>(path: P) -> Result<T, Error>
+pub fn read_from_file<P, T>(path: P) -> Result<Project, Error>
 where
     P: AsRef<Path>,
-    T: DeserializeOwned + 'static,
 {
     let file = File::open(&path)?;
-    let data = rmp_serde::from_read(BufReader::new(file))?;
+    let mut reader = BufReader::new(file);
+
+    let mpp = Mpp::read(&mut reader)?;
 
     log::info!(
         "Successful reading data: {}",
         path.as_ref().to_string_lossy()
     );
 
-    Ok(data)
+    Ok(mpp.into_project())
 }

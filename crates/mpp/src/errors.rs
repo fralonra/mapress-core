@@ -2,12 +2,18 @@ use thiserror::Error;
 
 #[derive(Debug, Error)]
 pub enum Error {
+    #[error(transparent)]
+    Binrw(#[from] binrw::Error),
     #[error("Invalid file name: {0}")]
     InvalidFileName(String),
     #[error(transparent)]
     Io(#[from] std::io::Error),
     #[error(transparent)]
-    RmpEncode(#[from] rmp_serde::encode::Error),
-    #[error(transparent)]
-    RmpDecode(#[from] rmp_serde::decode::Error),
+    Pco(#[from] pco::errors::PcoError),
+    #[error("Too many documents")]
+    MaxDocumentLimitReached,
+    #[error("Too many layers")]
+    MaxLayerLimitReached,
+    #[error("Too many marks")]
+    MaxMarkLimitReached,
 }
