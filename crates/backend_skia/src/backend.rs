@@ -74,11 +74,13 @@ impl BackendTrait for SkiaBackend {
         ));
 
         let bounds = match node {
-            RenderNode::Point(node) => render_point(canvas, node),
-            RenderNode::Line(node) => render_line(canvas, node),
-            RenderNode::Block(node) => render_block(canvas, node),
-            RenderNode::Label(node) => render_label(canvas, node, &self.font_collection.borrow()),
-            RenderNode::Raster(node) => render_raster(canvas, node),
+            RenderNode::Point((opacity, node)) => render_point(canvas, node, *opacity),
+            RenderNode::Line((opacity, node)) => render_line(canvas, node, *opacity),
+            RenderNode::Block((opacity, node)) => render_block(canvas, node, *opacity),
+            RenderNode::Label((opacity, node)) => {
+                render_label(canvas, node, &self.font_collection.borrow(), *opacity)
+            }
+            RenderNode::Raster((opacity, node)) => render_raster(canvas, node, *opacity),
         }
         .map(|bounds| {
             primitives::Rect::new(
@@ -167,7 +169,7 @@ fn default_paint() -> Paint {
     paint
 }
 
-fn paint_from_block_style(style: &BlockStyle) -> Paint {
+fn paint_from_block_style(style: &BlockStyle, opacity: f64) -> Paint {
     let BlockStyle { extend_rule, fill } = style;
 
     let mut paint = default_paint();
@@ -183,10 +185,11 @@ fn paint_from_block_style(style: &BlockStyle) -> Paint {
         },
     };
 
+    paint.set_alpha_f(opacity.clamp(0.0, 1.0) as f32);
     paint
 }
 
-fn paint_from_line_style(style: &LineStyle) -> Paint {
+fn paint_from_line_style(style: &LineStyle, opacity: f64) -> Paint {
     let LineStyle {
         dash_array,
         dash_offset,
@@ -229,6 +232,7 @@ fn paint_from_line_style(style: &LineStyle) -> Paint {
 
     paint.set_stroke_width(*width as f32);
 
+    paint.set_alpha_f(opacity.clamp(0.0, 1.0) as f32);
     paint
 }
 
@@ -256,7 +260,7 @@ where
     Point::new(point.x() as f32, point.y() as f32)
 }
 
-fn render_block(canvas: &Canvas, node: &BlockNode) -> Option<Rect> {
+fn render_block(canvas: &Canvas, node: &BlockNode, opacity: f64) -> Option<Rect> {
     let BlockNode { shape, style } = node;
 
     let exterior = shape.exterior();
@@ -264,7 +268,7 @@ fn render_block(canvas: &Canvas, node: &BlockNode) -> Option<Rect> {
         return None;
     }
 
-    let paint = paint_from_block_style(style);
+    let paint = paint_from_block_style(style, opacity);
 
     let mut points = exterior.points();
     let start_point = points.next().unwrap();
@@ -301,6 +305,7 @@ fn render_label(
     canvas: &Canvas,
     node: &LabelNode,
     font_collection: &FontCollection,
+    opacity: f64,
 ) -> Option<Rect> {
     let style = &node.style;
 
@@ -316,7 +321,13 @@ fn render_label(
         font::FontSlant::Oblique => Slant::Oblique,
     };
     let font_style = FontStyle::new(weight, Width::NORMAL, slant);
-    let color = Color::from_argb(style.fill.a, style.fill.r, style.fill.g, style.fill.b);
+
+    let alpha = if opacity < 1.0 {
+        (style.fill.a as f64 * opacity.clamp(0.0, 1.0)) as u8
+    } else {
+        style.fill.a
+    };
+    let color = Color::from_argb(alpha, style.fill.r, style.fill.g, style.fill.b);
 
     // TODO: stroke
     let mut text_style = TextStyle::default();
@@ -406,7 +417,10 @@ fn render_label(
                 if let Some(blob) =
                     TextBlob::from_rsxform(&glyphs[..transforms.len()], &transforms, info.font())
                 {
-                    canvas.draw_text_blob(&blob, (0.0, 0.0), &default_paint());
+                    let mut paint = default_paint();
+                    paint.set_alpha_f(opacity.clamp(0.0, 1.0) as f32);
+
+                    canvas.draw_text_blob(&blob, (0.0, 0.0), &paint);
                 }
             });
 
@@ -427,21 +441,21 @@ fn render_label(
     Some(bounds)
 }
 
-fn render_line(canvas: &Canvas, node: &LineNode) -> Option<Rect> {
+fn render_line(canvas: &Canvas, node: &LineNode, opacity: f64) -> Option<Rect> {
     let LineNode { path, style } = node;
 
     if path.points().count() < 2 {
         return None;
     }
 
-    let paint = paint_from_line_style(style);
+    let paint = paint_from_line_style(style, opacity);
     let path = path_to_skpath(path);
     canvas.draw_path(&path, &paint);
 
     Some(*path.bounds())
 }
 
-fn render_point(canvas: &Canvas, node: &PointNode) -> Option<Rect> {
+fn render_point(canvas: &Canvas, node: &PointNode, opacity: f64) -> Option<Rect> {
     let PointNode {
         position,
         style: PointStyle { pattern },
@@ -451,6 +465,7 @@ fn render_point(canvas: &Canvas, node: &PointNode) -> Option<Rect> {
         pattern::Pattern::Circle { radius, color } => {
             let mut paint = default_paint();
             paint.set_color(Color::from_rgb(color.r, color.g, color.b));
+            paint.set_alpha_f(opacity.clamp(0.0, 1.0) as f32);
 
             let center = point_to_skpoint(*position);
             let radius = *radius as f32;
@@ -476,6 +491,7 @@ fn render_point(canvas: &Canvas, node: &PointNode) -> Option<Rect> {
             };
 
             // TODO: apply size and pivot
+            // TODO: apply alpha
             let top_left = point_to_skpoint(*position - *pivot);
             canvas.translate(top_left);
             dom.render(canvas);
@@ -491,7 +507,7 @@ fn render_point(canvas: &Canvas, node: &PointNode) -> Option<Rect> {
     }
 }
 
-fn render_raster(canvas: &Canvas, node: &RasterNode) -> Option<Rect> {
+fn render_raster(canvas: &Canvas, node: &RasterNode, opacity: f64) -> Option<Rect> {
     let RasterNode { bounds, data } = node;
 
     let Some(image) = images::raster_from_data(
@@ -511,7 +527,10 @@ fn render_raster(canvas: &Canvas, node: &RasterNode) -> Option<Rect> {
     let topleft = bounds.min();
     let bounds = Rect::from(image.bounds());
 
-    canvas.draw_image(image, point_to_skpoint(topleft), None);
+    let mut paint = default_paint();
+    paint.set_alpha_f(opacity.clamp(0.0, 1.0) as f32);
+
+    canvas.draw_image(image, point_to_skpoint(topleft), Some(&paint));
 
     Some(bounds)
 }

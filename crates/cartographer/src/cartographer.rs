@@ -80,7 +80,7 @@ impl<B: BackendTrait> Cartographer<B> {
 
         // Create nodes, except for labels
         // Pre-calculate bounds
-        iter_layers(&document.layers, |layer_data| match layer_data {
+        iter_layers(&document.layers, |opacity, layer_data| match layer_data {
             LayerData::Raster(layer) => {
                 let Some(palette) = layer
                     .palette
@@ -97,6 +97,7 @@ impl<B: BackendTrait> Cartographer<B> {
                     Rect::new((0.0, 0.0), (document.size.0 as f64, document.size.1 as f64)),
                     &layer.data,
                     palette,
+                    opacity,
                 );
                 rasters.append(&mut nodes);
             }
@@ -121,7 +122,7 @@ impl<B: BackendTrait> Cartographer<B> {
                                         #[cfg(feature = "heap_alloc")]
                                         let element = &element.read();
 
-                                        let node = create_render_node_point(*geo, element);
+                                        let node = create_render_node_point(*geo, element, opacity);
                                         self.layout_mark(mark.id, &node);
 
                                         point_layer.add_node(node, mark.id);
@@ -156,7 +157,7 @@ impl<B: BackendTrait> Cartographer<B> {
                                         let element = &element.read();
 
                                         let (stroke_nodes, fill_nodes) =
-                                            create_render_node_line(geo.clone(), element);
+                                            create_render_node_line(geo.clone(), element, opacity);
 
                                         for node in &stroke_nodes {
                                             self.layout_mark(mark.id, node);
@@ -185,7 +186,8 @@ impl<B: BackendTrait> Cartographer<B> {
                                         #[cfg(feature = "heap_alloc")]
                                         let element = &element.read();
 
-                                        let nodes = create_render_node_block(geo.clone(), element);
+                                        let nodes =
+                                            create_render_node_block(geo.clone(), element, opacity);
 
                                         for node in &nodes {
                                             self.layout_mark(mark.id, node);
@@ -203,7 +205,7 @@ impl<B: BackendTrait> Cartographer<B> {
         });
 
         // Create label nodes
-        iter_layers(&document.layers, |layer_data| match layer_data {
+        iter_layers(&document.layers, |opacity, layer_data| match layer_data {
             LayerData::Vector(layer) => {
                 let symbol_collection = &resources.symbol_collection;
 
@@ -232,6 +234,7 @@ impl<B: BackendTrait> Cartographer<B> {
                                         mark.id,
                                         label,
                                         label.style.as_ref().unwrap_or(&symbol.label_style),
+                                        opacity,
                                     );
                                     label_layer.add_node(node, mark.id);
                                 }
@@ -257,6 +260,7 @@ impl<B: BackendTrait> Cartographer<B> {
                                         mark.id,
                                         label,
                                         label.style.as_ref().unwrap_or(&symbol.label_style),
+                                        opacity,
                                     );
                                     label_layer.add_node(node, mark.id);
                                 }
@@ -282,6 +286,7 @@ impl<B: BackendTrait> Cartographer<B> {
                                         mark.id,
                                         label,
                                         label.style.as_ref().unwrap_or(&symbol.label_style),
+                                        opacity,
                                     );
                                     label_layer.add_node(node, mark.id);
                                 }
@@ -296,7 +301,8 @@ impl<B: BackendTrait> Cartographer<B> {
                             }
 
                             if let Some(style) = &label.style {
-                                let node = self.create_render_node_label(mark.id, label, style);
+                                let node =
+                                    self.create_render_node_label(mark.id, label, style, opacity);
                                 label_layer.add_node(node, mark.id);
                             }
                         }
@@ -348,7 +354,7 @@ impl<B: BackendTrait> Cartographer<B> {
 
         fn iter_layers<F>(layers: &IndexMap<u64, LayerStruct>, mut f: F)
         where
-            F: FnMut(&LayerData),
+            F: FnMut(f64, &LayerData),
         {
             for layer in layers.values() {
                 #[cfg(not(feature = "heap_alloc"))]
@@ -361,11 +367,20 @@ impl<B: BackendTrait> Cartographer<B> {
                 }
 
                 #[cfg(not(feature = "heap_alloc"))]
+                let opacity = layer.opacity;
+                #[cfg(feature = "heap_alloc")]
+                let opacity = layer.read().opacity;
+
+                if opacity <= 0.0 {
+                    continue;
+                }
+
+                #[cfg(not(feature = "heap_alloc"))]
                 let layer_data = &layer.data;
                 #[cfg(feature = "heap_alloc")]
                 let layer_data = &layer.read().data;
 
-                f(layer_data);
+                f(opacity, layer_data);
             }
         }
     }
@@ -410,6 +425,7 @@ impl<B: BackendTrait> Cartographer<B> {
         mark_id: MarkId,
         label: &Label,
         style: &LabelStyle,
+        opacity: f64,
     ) -> RenderNode {
         // TODO apply label offset
         let position = match &label.position {
@@ -422,6 +438,7 @@ impl<B: BackendTrait> Cartographer<B> {
                             label.text.clone(),
                             LabelRenderPosition::Static(Point::default()),
                             style.clone(),
+                            opacity,
                         );
                         let Some(label_bounds) = self.backend.render(&pseudo_node) else {
                             return None;
@@ -482,7 +499,7 @@ impl<B: BackendTrait> Cartographer<B> {
             LabelPosition::Static(point) => LabelRenderPosition::Static(*point),
         };
 
-        create_render_node_label(label.text.clone(), position, style.clone())
+        create_render_node_label(label.text.clone(), position, style.clone(), opacity)
     }
 
     fn layout_mark(&mut self, mark_id: MarkId, node: &RenderNode) {

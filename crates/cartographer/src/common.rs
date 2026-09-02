@@ -18,27 +18,35 @@ use crate::ir::{
     PointStyle, RasterNode, RenderNode,
 };
 
-pub fn create_render_node_block(shape: Polygon, style: &BlockElement) -> Vec<RenderNode> {
+pub fn create_render_node_block(
+    shape: Polygon,
+    style: &BlockElement,
+    opacity: f64,
+) -> Vec<RenderNode> {
     let mut nodes = vec![];
 
     if let Some(fill) = &style.fill {
-        nodes.push(RenderNode::Block(BlockNode {
-            shape: shape.clone(),
-            style: BlockStyle {
-                extend_rule: style.extend_rule,
-                fill: fill.clone(),
+        nodes.push(RenderNode::Block((
+            opacity,
+            BlockNode {
+                shape: shape.clone(),
+                style: BlockStyle {
+                    extend_rule: style.extend_rule,
+                    fill: fill.clone(),
+                },
             },
-        }));
+        )));
     }
 
     for stroke in &style.stroke {
         let (stroke_nodes, fill_nodes) =
-            &mut create_render_node_line(shape.exterior().clone(), stroke);
+            &mut create_render_node_line(shape.exterior().clone(), stroke, opacity);
         nodes.append(fill_nodes);
         nodes.append(stroke_nodes);
 
         for interior in shape.interiors() {
-            let (stroke_nodes, fill_nodes) = &mut create_render_node_line(interior.clone(), stroke);
+            let (stroke_nodes, fill_nodes) =
+                &mut create_render_node_line(interior.clone(), stroke, opacity);
             nodes.append(fill_nodes);
             nodes.append(stroke_nodes);
         }
@@ -51,17 +59,22 @@ pub fn create_render_node_label(
     text: String,
     position: LabelRenderPosition,
     style: LabelStyle,
+    opacity: f64,
 ) -> RenderNode {
-    RenderNode::Label(LabelNode {
-        text,
-        position,
-        style,
-    })
+    RenderNode::Label((
+        opacity,
+        LabelNode {
+            text,
+            position,
+            style,
+        },
+    ))
 }
 
 pub fn create_render_node_line(
     path: Line,
     style: &LineElement,
+    opacity: f64,
 ) -> (Vec<RenderNode>, Vec<RenderNode>) {
     let mut stroke_nodes = vec![];
     let mut fill_nodes = vec![];
@@ -73,56 +86,69 @@ pub fn create_render_node_line(
             Stroke::Color(color) => Fill::Color(*color),
         };
 
-        stroke_nodes.push(RenderNode::Line(LineNode {
-            path: path.clone(),
-            style: LineStyle {
-                dash_array: vec![],
-                dash_offset: 0.0,
-                fill,
-                line_cap: LineCap::default(),
-                line_join: LineJoin::default(),
-                width: style.stroke_width * 2.0 + style.width,
+        stroke_nodes.push(RenderNode::Line((
+            opacity,
+            LineNode {
+                path: path.clone(),
+                style: LineStyle {
+                    dash_array: vec![],
+                    dash_offset: 0.0,
+                    fill,
+                    line_cap: LineCap::default(),
+                    line_join: LineJoin::default(),
+                    width: style.stroke_width * 2.0 + style.width,
+                },
             },
-        }));
+        )));
     }
 
     if let Some(fill) = &style.fill {
-        fill_nodes.push(RenderNode::Line(LineNode {
-            path,
-            style: LineStyle {
-                dash_array: style.dash_array.clone(),
-                dash_offset: style.dash_offset,
-                fill: fill.clone(),
-                line_cap: style.line_cap,
-                line_join: style.line_join,
-                width: style.width,
+        fill_nodes.push(RenderNode::Line((
+            opacity,
+            LineNode {
+                path,
+                style: LineStyle {
+                    dash_array: style.dash_array.clone(),
+                    dash_offset: style.dash_offset,
+                    fill: fill.clone(),
+                    line_cap: style.line_cap,
+                    line_join: style.line_join,
+                    width: style.width,
+                },
             },
-        }));
+        )));
     }
 
     (stroke_nodes, fill_nodes)
 }
 
-pub fn create_render_node_point(position: Point, style: &PointElement) -> RenderNode {
-    RenderNode::Point(PointNode {
-        position,
-        style: PointStyle {
-            pattern: style.pattern.clone(),
+pub fn create_render_node_point(position: Point, style: &PointElement, opacity: f64) -> RenderNode {
+    RenderNode::Point((
+        opacity,
+        PointNode {
+            position,
+            style: PointStyle {
+                pattern: style.pattern.clone(),
+            },
         },
-    })
+    ))
 }
 
-pub fn create_render_node_raster_from_image(bounds: Rect, data: &[u8]) -> RenderNode {
-    RenderNode::Raster(RasterNode {
-        bounds,
-        data: data.to_owned(),
-    })
+pub fn create_render_node_raster_from_image(bounds: Rect, data: &[u8], opacity: f64) -> RenderNode {
+    RenderNode::Raster((
+        opacity,
+        RasterNode {
+            bounds,
+            data: data.to_owned(),
+        },
+    ))
 }
 
 pub fn create_render_node_raster_from_topo(
     bounds: Rect,
     raw: &[f64],
     palette: &Palette,
+    opacity: f64,
 ) -> Vec<RenderNode> {
     let mut nodes = vec![];
 
@@ -142,7 +168,7 @@ pub fn create_render_node_raster_from_topo(
         }
         index += 4
     }
-    nodes.push(RenderNode::Raster(RasterNode { bounds, data }));
+    nodes.push(RenderNode::Raster((opacity, RasterNode { bounds, data })));
 
     let (thresholds, colors): (Vec<f64>, Vec<Color>) = palette.get_contours().unzip();
 
@@ -184,17 +210,20 @@ pub fn create_render_node_raster_from_topo(
             for (path, index) in chunked_paths {
                 let color = colors[index];
 
-                nodes.push(RenderNode::Line(LineNode {
-                    path,
-                    style: LineStyle {
-                        dash_array: vec![],
-                        dash_offset: 0.0,
-                        fill: Fill::Color(color),
-                        line_cap: LineCap::default(),
-                        line_join: LineJoin::default(),
-                        width: 1.0,
+                nodes.push(RenderNode::Line((
+                    opacity,
+                    LineNode {
+                        path,
+                        style: LineStyle {
+                            dash_array: vec![],
+                            dash_offset: 0.0,
+                            fill: Fill::Color(color),
+                            line_cap: LineCap::default(),
+                            line_join: LineJoin::default(),
+                            width: 1.0,
+                        },
                     },
-                }));
+                )));
             }
         }
         Err(err) => {
