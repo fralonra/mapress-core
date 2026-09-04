@@ -4,6 +4,8 @@ use thiserror::Error;
 pub enum Error {
     #[error(transparent)]
     Binrw(#[from] binrw::Error),
+    #[error(transparent)]
+    Image(#[from] image::error::ImageError),
     #[error("Invalid file name: {0}")]
     InvalidFileName(String),
     #[error(transparent)]

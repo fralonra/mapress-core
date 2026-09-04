@@ -1,0 +1,11 @@
+[package]
+name = "mapress_resources"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+mapress_core = { workspace = true }
+parking_lot = { workspace = true, optional = true }
+
+[features]
+heap_alloc = ["dep:parking_lot", "mapress_core/heap_alloc"]

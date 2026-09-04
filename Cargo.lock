@@ -546,6 +546,12 @@ dependencies = [
 ]
 
 [[package]]
+name = "fastrand"
+version = "2.5.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "da7c62ceae207dd37ea5b845da6a0696c799f85e97da1ab5b7910be3c1c80223"
+
+[[package]]
 name = "fax"
 version = "0.2.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1147,6 +1153,7 @@ dependencies = [
  "log",
  "mapress_cartographer",
  "mapress_core",
+ "mapress_resources",
  "skia-safe",
 ]
 
@@ -1156,9 +1163,11 @@ version = "0.1.0"
 dependencies = [
  "contour",
  "geo",
+ "image",
  "indexmap",
  "log",
  "mapress_core",
+ "mapress_resources",
  "parking_lot",
 ]
 
@@ -1181,15 +1190,21 @@ name = "mapress_mpp"
 version = "0.1.0"
 dependencies = [
  "binrw",
- "env_logger",
+ "image",
  "indexmap",
  "log",
+ "mapress_backend_skia",
+ "mapress_cartographer",
  "mapress_core",
+ "mapress_resources",
  "modular-bitfield",
  "parking_lot",
  "pco",
+ "tar",
+ "tempfile",
  "thiserror",
  "uuid",
+ "zstd",
 ]
 
 [[package]]
@@ -1206,6 +1221,14 @@ dependencies = [
  "mapress_styles",
  "serde",
  "uuid",
+]
+
+[[package]]
+name = "mapress_resources"
+version = "0.1.0"
+dependencies = [
+ "mapress_core",
+ "parking_lot",
 ]
 
 [[package]]
@@ -2101,13 +2124,26 @@ dependencies = [
 
 [[package]]
 name = "tar"
-version = "0.4.45"
+version = "0.4.46"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "22692a6476a21fa75fdfc11d452fda482af402c008cdbaf3476414e122040973"
+checksum = "3f6221d9a6003c78398e3b239969f352578258df48c8eb051caadae0015bc840"
 dependencies = [
  "filetime",
  "libc",
  "xattr",
+]
+
+[[package]]
+name = "tempfile"
+version = "3.27.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "32497e9a4c7b38532efcdebeef879707aa9f794296a4f0244f6f69e9bc8574bd"
+dependencies = [
+ "fastrand",
+ "getrandom 0.4.2",
+ "once_cell",
+ "rustix",
+ "windows-sys",
 ]
 
 [[package]]
@@ -2489,6 +2525,34 @@ name = "zmij"
 version = "1.0.21"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "b8848ee67ecc8aedbaf3e4122217aff892639231befc6a1b58d29fff4c2cabaa"
+
+[[package]]
+name = "zstd"
+version = "0.13.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "e91ee311a569c327171651566e07972200e76fcfe2242a4fa446149a3881c08a"
+dependencies = [
+ "zstd-safe",
+]
+
+[[package]]
+name = "zstd-safe"
+version = "7.2.4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "8f49c4d5f0abb602a93fb8736af2a4f4dd9512e36f7f570d66e65ff867ed3b9d"
+dependencies = [
+ "zstd-sys",
+]
+
+[[package]]
+name = "zstd-sys"
+version = "2.0.16+zstd.1.5.7"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "91e19ebc2adc8f83e43039e79776e3fda8ca919132d68a1fed6a5faca2683748"
+dependencies = [
+ "cc",
+ "pkg-config",
+]
 
 [[package]]
 name = "zune-core"

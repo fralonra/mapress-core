@@ -4,6 +4,7 @@ version.workspace = true
 edition.workspace = true
 
 [dependencies]
+image = { workspace = true }
 log = { workspace = true }
 mapress_cartographer = { workspace = true }
 mapress_core = { workspace = true }
@@ -16,4 +17,4 @@ skia-safe = { version = "0.97.0", features = [
 
 [dev-dependencies]
 env_logger = { workspace = true }
-image = "0.25.10"
+mapress_resources = { workspace = true }

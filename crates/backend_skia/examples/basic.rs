@@ -1,14 +1,15 @@
 use image::{ExtendedColorType, save_buffer};
 use mapress_backend_skia::{BackendTrait, SkiaBackend};
-use mapress_cartographer::{cartographer::Cartographer, resources::Resources};
+use mapress_cartographer::cartographer::Cartographer;
 use mapress_core::{
     document::Document,
     layer::{Layer, LayerData},
-    primitives::{Point, Rect},
+    primitives::{Line, Point, Polygon, Rect},
     raster::{
         gradient::{Gradient, GradientFormula},
         palette::{Palette, PaletteStop, PaletteStopPattern},
     },
+    resource_manager::ResourceManager,
     styles::{
         color::Color,
         fill::Fill,
@@ -18,9 +19,12 @@ use mapress_core::{
     },
     vector::{
         mark::{Label, LabelPosition, Mark, MarkData},
-        symbol::{LineElement, PointElement, Symbol, SymbolRef, SymbolSet, SymbolStyle},
+        symbol::{
+            BlockElement, LineElement, PointElement, Symbol, SymbolRef, SymbolSet, SymbolStyle,
+        },
     },
 };
+use mapress_resources::Resources;
 
 fn main() {
     env_logger::init();
@@ -80,6 +84,29 @@ fn main() {
             },
         },
     );
+    symbol_set.data.insert(
+        2,
+        Symbol {
+            id: 2,
+            desc: "test block".to_owned(),
+            long_desc: None,
+            style: SymbolStyle::Block {
+                elements: vec![BlockElement {
+                    fill: Some(Fill::Color(Color::new_rgb(0, 188, 0))),
+                    // fill: None,
+                    stroke: vec![LineElement {
+                        fill: Some(Fill::Color(Color::new_rgb(0, 90, 0))),
+                        ..Default::default()
+                    }],
+                    ..Default::default()
+                }],
+            },
+            label_style: LabelStyle {
+                fill: Color::new_rgb(0, 0, 0),
+                ..Default::default()
+            },
+        },
+    );
 
     let mut palette = Palette::default();
     palette.add_stop(PaletteStop {
@@ -122,89 +149,119 @@ fn main() {
 
     let mut layer = Layer::new_vector(1);
     if let LayerData::Vector(data) = &mut layer.data {
-        data.marks.insert(
-            0,
-            Mark {
-                id: 0,
-                data: MarkData::Point {
-                    geo: Point::new(20.0, 20.0),
-                    symbol: Some(SymbolRef::new(symbol_set.id, 0)),
-                    label: Some(Label {
-                        text: "Test".to_owned(),
-                        position: LabelPosition::Align(LabelAlign::Bottom, -4.0),
-                        style: None,
-                        config: None,
-                    }),
-                },
-            },
-        );
-        data.marks.insert(
-            1,
-            Mark {
-                id: 1,
-                data: MarkData::Point {
-                    geo: Point::new(100.0, 100.0),
-                    symbol: Some(SymbolRef::new(symbol_set.id, 0)),
-                    label: Some(Label {
-                        text: "Test1".to_owned(),
-                        position: LabelPosition::Align(LabelAlign::Top, -12.0),
-                        style: None,
-                        config: None,
-                    }),
-                },
-            },
-        );
-        data.marks.insert(
-            2,
-            Mark {
-                id: 2,
-                data: MarkData::Point {
-                    geo: Point::new(120.0, 300.0),
-                    symbol: Some(SymbolRef::new(symbol_set.id, 0)),
-                    label: Some(Label {
-                        text: "Test2".to_owned(),
-                        position: LabelPosition::Align(LabelAlign::Right, 4.0),
-                        style: None,
-                        config: None,
-                    }),
-                },
-            },
-        );
-        data.marks.insert(
-            3,
-            Mark {
-                id: 3,
-                data: MarkData::Point {
-                    geo: Point::new(230.0, 120.0),
-                    symbol: Some(SymbolRef::new(symbol_set.id, 0)),
-                    label: Some(Label {
-                        text: "Test3".to_owned(),
-                        position: LabelPosition::Align(LabelAlign::Left, 0.0),
-                        style: None,
-                        config: None,
-                    }),
-                },
-            },
-        );
+        // data.marks.insert(
+        //     0,
+        //     Mark {
+        //         id: 0,
+        //         data: MarkData::Point {
+        //             geo: Point::new(20.0, 20.0),
+        //             symbol: Some(SymbolRef::new(symbol_set.id, 0)),
+        //             label: Some(Label {
+        //                 text: "Test".to_owned(),
+        //                 position: LabelPosition::Align(LabelAlign::Bottom, -4.0),
+        //                 style: None,
+        //                 config: None,
+        //             }),
+        //         },
+        //     },
+        // );
+        // data.marks.insert(
+        //     1,
+        //     Mark {
+        //         id: 1,
+        //         data: MarkData::Point {
+        //             geo: Point::new(100.0, 100.0),
+        //             symbol: Some(SymbolRef::new(symbol_set.id, 0)),
+        //             label: Some(Label {
+        //                 text: "Test1".to_owned(),
+        //                 position: LabelPosition::Align(LabelAlign::Top, -12.0),
+        //                 style: None,
+        //                 config: None,
+        //             }),
+        //         },
+        //     },
+        // );
         // data.marks.insert(
         //     2,
         //     Mark {
         //         id: 2,
-        //         data: MarkData::Line {
-        //             geo: vec![
-        //                 (10.0, 20.0),
-        //                 (15.0, 27.0),
-        //                 (105.0, 27.0),
-        //                 (25.0, 127.0),
-        //                 (105.0, 288.0),
-        //             ]
-        //             .into(),
-        //             symbol: Some(SymbolRef::new(symbol_set.id, 1)),
-        //             config: None,
-        //             label: None,
+        //         data: MarkData::Point {
+        //             geo: Point::new(120.0, 300.0),
+        //             symbol: Some(SymbolRef::new(symbol_set.id, 0)),
+        //             label: Some(Label {
+        //                 text: "Test2".to_owned(),
+        //                 position: LabelPosition::Align(LabelAlign::Right, 4.0),
+        //                 style: None,
+        //                 config: None,
+        //             }),
         //         },
         //     },
         // );
+        // data.marks.insert(
+        //     3,
+        //     Mark {
+        //         id: 3,
+        //         data: MarkData::Point {
+        //             geo: Point::new(230.0, 120.0),
+        //             symbol: Some(SymbolRef::new(symbol_set.id, 0)),
+        //             label: Some(Label {
+        //                 text: "Test3".to_owned(),
+        //                 position: LabelPosition::Align(LabelAlign::Left, 0.0),
+        //                 style: None,
+        //                 config: None,
+        //             }),
+        //         },
+        //     },
+        // );
+        data.marks.insert(
+            3,
+            Mark {
+                id: 3,
+                data: MarkData::Label(Label {
+                    text: "text".to_owned(),
+                    position: LabelPosition::Static(Point::new(100.0, 100.0)),
+                    style: Some(LabelStyle {
+                        fill: Color::new_rgb(0, 0, 0),
+                        ..Default::default()
+                    }),
+                    config: None,
+                }),
+            },
+        );
+        data.marks.insert(
+            4,
+            Mark {
+                id: 4,
+                data: MarkData::Line {
+                    geo: vec![
+                        (10.0, 20.0),
+                        (15.0, 27.0),
+                        (105.0, 27.0),
+                        (25.0, 127.0),
+                        (105.0, 288.0),
+                    ]
+                    .into(),
+                    symbol: Some(SymbolRef::new(symbol_set.id, 1)),
+                    config: None,
+                    label: Some(Label {
+                        text: "Test2 Test2 Test2 Test2 Test2 Test2 ".to_owned(),
+                        position: LabelPosition::Follow((
+                            vec![
+                                (10.0, 20.0),
+                                (15.0, 27.0),
+                                (105.0, 27.0),
+                                (25.0, 127.0),
+                                (105.0, 288.0),
+                            ]
+                            .into(),
+                            false,
+                        )),
+                        style: None,
+                        config: None,
+                    }),
+                },
+            },
+        );
         // data.marks.insert(
         //     3,
         //     Mark {
@@ -217,6 +274,34 @@ fn main() {
         //         },
         //     },
         // );
+        data.marks.insert(
+            5,
+            Mark {
+                id: 5,
+                data: MarkData::Block {
+                    geo: Polygon::new(
+                        vec![(10.0, 10.0), (370.0, 10.0), (370.0, 270.0), (10.0, 327.0)].into(),
+                        vec![
+                            vec![
+                                (100.0, 100.0),
+                                (120.0, 100.0),
+                                (120.0, 170.0),
+                                (100.0, 127.0),
+                            ]
+                            .into(),
+                        ],
+                    ),
+                    symbol: Some(SymbolRef::new(symbol_set.id, 2)),
+                    config: None,
+                    label: Some(Label {
+                        text: "Test2".to_owned(),
+                        position: LabelPosition::Align(LabelAlign::Center),
+                        style: None,
+                        config: None,
+                    }),
+                },
+            },
+        );
     }
     doc.layers.insert(1, layer);
 
@@ -228,7 +313,7 @@ fn main() {
     let mut cartographer = Cartographer::new(backend);
     // cartographer.backend().set_pivot(200.0, 200.0);
     // cartographer.backend().scale(8.0);
-    cartographer.draw(&doc, &resources);
+    cartographer.draw(&doc, &ResourceManager::default(), &resources);
 
     let data = cartographer
         .backend()

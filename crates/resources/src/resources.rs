@@ -16,8 +16,8 @@ type SymbolSetItem = SymbolSet;
 type SymbolSetItem = std::sync::Arc<parking_lot::RwLock<SymbolSet>>;
 
 pub struct Resources {
-    pub(crate) symbol_collection: SymbolCollection,
-    pub(crate) palettes: BTreeMap<PaletteId, PaletteItem>,
+    symbol_collection: SymbolCollection,
+    palettes: BTreeMap<PaletteId, PaletteItem>,
 }
 
 impl Default for Resources {
@@ -39,5 +39,13 @@ impl Resources {
 
     pub fn add_symbol_set(&mut self, symbol_set: SymbolSetItem) {
         self.symbol_collection.load_symbol_set(symbol_set);
+    }
+
+    pub fn palettes(&self) -> &BTreeMap<PaletteId, PaletteItem> {
+        &self.palettes
+    }
+
+    pub fn symbol_collection(&self) -> &SymbolCollection {
+        &self.symbol_collection
     }
 }

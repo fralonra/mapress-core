@@ -5,17 +5,23 @@ edition.workspace = true
 
 [dependencies]
 binrw = "0.15.2"
+image = { workspace = true }
 indexmap = { workspace = true }
 log = { workspace = true }
 mapress_core = { workspace = true }
 modular-bitfield = "0.13.1"
 parking_lot = { workspace = true, optional = true }
 pco = "1.0.3"
+tar = "0.4.46"
+tempfile = "3.27.0"
 thiserror = "2.0.18"
 uuid = { workspace = true }
+zstd = "0.13.3"
 
 [dev-dependencies]
-env_logger = { workspace = true }
+mapress_backend_skia = { path = "../backend_skia" }
+mapress_cartographer = { workspace = true }
+mapress_resources = { workspace = true }
 
 [features]
 heap_alloc = ["dep:parking_lot", "mapress_core/heap_alloc"]

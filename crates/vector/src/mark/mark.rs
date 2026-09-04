@@ -6,7 +6,7 @@ use mapress_primitives::{Line, Point, Polygon};
 use parking_lot::RwLock;
 
 use crate::{
-    mark::{BlockConfig, Label, LineConfig},
+    mark::{BlockConfig, External, Label, LineConfig},
     symbol::SymbolRef,
 };
 
@@ -24,6 +24,13 @@ impl Mark {
         Mark {
             id,
             data: MarkData::new_block(geo),
+        }
+    }
+
+    pub fn new_external(id: MarkId, external: External) -> Self {
+        Mark {
+            id,
+            data: MarkData::new_external(external),
         }
     }
 
@@ -50,6 +57,10 @@ impl Mark {
 
     pub fn is_block(&self) -> bool {
         matches!(self.data, MarkData::Block { .. })
+    }
+
+    pub fn is_external(&self) -> bool {
+        matches!(self.data, MarkData::External(_))
     }
 
     pub fn is_label(&self) -> bool {
@@ -89,6 +100,7 @@ pub enum MarkData {
         #[cfg(feature = "heap_alloc")]
         label: Option<Arc<RwLock<Label>>>,
     },
+    External(External),
     #[cfg(not(feature = "heap_alloc"))]
     Label(Label),
     #[cfg(feature = "heap_alloc")]
@@ -140,6 +152,10 @@ impl MarkData {
             config: None,
             label: None,
         }
+    }
+
+    pub fn new_external(external: External) -> Self {
+        MarkData::External(external)
     }
 
     pub fn new_label(label: Label) -> Self {

@@ -6,22 +6,24 @@ use mapress_core::{
     document::Document,
     layer::{Layer, LayerData},
     primitives::{Point, Rect, rect_zero},
+    resource_manager::ResourceManager,
     styles::label::{LabelAlign, LabelStyle},
     vector::{
-        mark::{Label, LabelPosition, Mark, MarkData, MarkId},
+        mark::{ExternalType, Label, LabelPosition, Mark, MarkData, MarkId},
         symbol::SymbolStyle,
     },
 };
+use mapress_resources::Resources;
 
 use crate::{
     backend::BackendTrait,
     common::{
-        create_render_node_block, create_render_node_label, create_render_node_line,
-        create_render_node_point, create_render_node_raster_from_topo, merge_rects,
+        create_render_node_block, create_render_node_external_from_image, create_render_node_label,
+        create_render_node_line, create_render_node_point, create_render_node_raster_from_topo,
+        merge_rects,
     },
     hit_test::HitTestResult,
     ir::{LabelRenderPosition, RenderData, RenderLayer, RenderNode},
-    resources::Resources,
 };
 
 pub struct Cartographer<B: BackendTrait> {
@@ -65,7 +67,12 @@ impl<B: BackendTrait> Cartographer<B> {
         bbox
     }
 
-    pub fn draw(&mut self, document: &Document, resources: &Resources) {
+    pub fn draw(
+        &mut self,
+        document: &Document,
+        rm: &ResourceManager,
+        global_resources: &Resources,
+    ) {
         // TODO: retained mode
         self.bboxes.clear();
         self.render_data.clear();
@@ -84,7 +91,7 @@ impl<B: BackendTrait> Cartographer<B> {
             LayerData::Raster(layer) => {
                 let Some(palette) = layer
                     .palette
-                    .map(|id| resources.palettes.get(&id))
+                    .map(|id| global_resources.palettes().get(&id))
                     .flatten()
                 else {
                     return;
@@ -102,7 +109,7 @@ impl<B: BackendTrait> Cartographer<B> {
                 rasters.append(&mut nodes);
             }
             LayerData::Vector(layer) => {
-                let symbol_collection = &resources.symbol_collection;
+                let symbol_collection = global_resources.symbol_collection();
 
                 for mark in layer.marks.values() {
                     #[cfg(feature = "heap_alloc")]
@@ -198,6 +205,24 @@ impl<B: BackendTrait> Cartographer<B> {
                                 }
                             }
                         }
+                        MarkData::External(external) => match external.ty {
+                            ExternalType::Image(point) => {
+                                if let Some(image) = rm.get_external_image(external.id) {
+                                    rasters.push(create_render_node_external_from_image(
+                                        Rect::new(
+                                            point,
+                                            (
+                                                point.x() + image.width as f64,
+                                                point.y() + image.height as f64,
+                                            )
+                                                .into(),
+                                        ),
+                                        image.buffer.clone(),
+                                        opacity,
+                                    ));
+                                }
+                            }
+                        },
                         _ => {}
                     }
                 }
@@ -207,7 +232,7 @@ impl<B: BackendTrait> Cartographer<B> {
         // Create label nodes
         iter_layers(&document.layers, |opacity, layer_data| match layer_data {
             LayerData::Vector(layer) => {
-                let symbol_collection = &resources.symbol_collection;
+                let symbol_collection = global_resources.symbol_collection();
 
                 for mark in layer.marks.values() {
                     #[cfg(feature = "heap_alloc")]
@@ -306,6 +331,7 @@ impl<B: BackendTrait> Cartographer<B> {
                                 label_layer.add_node(node, mark.id);
                             }
                         }
+                        _ => {}
                     }
                 }
             }

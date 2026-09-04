@@ -6,10 +6,16 @@ edition.workspace = true
 [dependencies]
 contour = "0.13.1"
 geo = "0.33.1"
+image = { workspace = true }
 indexmap = { workspace = true }
 log = { workspace = true }
 mapress_core = { workspace = true }
+mapress_resources = { workspace = true }
 parking_lot = { workspace = true, optional = true }
 
 [features]
-heap_alloc = ["dep:parking_lot", "mapress_core/heap_alloc"]
+heap_alloc = [
+    "dep:parking_lot",
+    "mapress_core/heap_alloc",
+    "mapress_resources/heap_alloc",
+]

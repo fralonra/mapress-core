@@ -3,13 +3,15 @@ mod body;
 mod compress;
 mod errors;
 mod header;
-mod mpp;
-mod reader;
-mod writer;
+mod manifest;
+mod packer;
+mod unpacker;
 
 pub use errors::Error;
-pub use mpp::Mpp;
-pub use reader::read_from_file;
-pub use writer::write_to_file;
+pub use packer::MppPacker;
+pub use unpacker::read_from_file;
 
 pub const FILE_EXT: &'static str = "mpp";
+pub const EXTERNAL_IMAGE_EXT: &'static str = "png";
+
+const FILE_NAME_MANIFEST: &'static str = "manifest";

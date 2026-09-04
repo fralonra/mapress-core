@@ -5,7 +5,7 @@ use mapress_core::{
 };
 
 use crate::{
-    bin_types::BinOption,
+    bin_types::{BinOption, BinUuid},
     body::{
         color::Color,
         label::Label,
@@ -13,6 +13,29 @@ use crate::{
         symbol_ref::SymbolRef,
     },
 };
+
+#[binrw]
+#[brw(little)]
+enum ExternalType {
+    #[brw(magic = 0u8)]
+    Image(Point),
+}
+
+impl From<mark::ExternalType> for ExternalType {
+    fn from(value: mark::ExternalType) -> Self {
+        match value {
+            mark::ExternalType::Image(point) => ExternalType::Image(Point::from(point)),
+        }
+    }
+}
+
+impl Into<mark::ExternalType> for ExternalType {
+    fn into(self) -> mark::ExternalType {
+        match self {
+            ExternalType::Image(point) => mark::ExternalType::Image(point.into()),
+        }
+    }
+}
 
 #[binrw]
 #[brw(little)]
@@ -25,6 +48,8 @@ enum MarkData {
     Block(MarkBlock),
     #[brw(magic = 3u8)]
     Label(MarkLabel),
+    #[brw(magic = 4u8)]
+    External(MarkExternal),
 }
 
 impl From<&mark::MarkData> for MarkData {
@@ -68,6 +93,10 @@ impl From<&mark::MarkData> for MarkData {
                     label: BinOption::from(label.as_ref().map(|label| Label::from(label))),
                 })
             }
+            mark::MarkData::External(external) => MarkData::External(MarkExternal {
+                id: BinUuid::from(external.id),
+                ty: ExternalType::from(external.ty),
+            }),
             mark::MarkData::Label(label) => MarkData::Label(MarkLabel {
                 label: Label::from(label),
             }),
@@ -131,6 +160,10 @@ impl Into<mark::MarkData> for MarkData {
                 label: mark_block.label.map(|label| label.into()),
             },
             MarkData::Label(mark_label) => mark::MarkData::Label(mark_label.label.into()),
+            MarkData::External(external) => mark::MarkData::External(mark::External {
+                id: external.id.into(),
+                ty: external.ty.into(),
+            }),
         }
     }
 }
@@ -184,6 +217,13 @@ struct MarkBlock {
     #[br(count = custom_pattern_spawn_point_count)]
     custom_pattern_spawn_points: Vec<Point>,
     label: BinOption<Label>,
+}
+
+#[binrw]
+#[brw(little)]
+struct MarkExternal {
+    id: BinUuid,
+    ty: ExternalType,
 }
 
 #[binrw]

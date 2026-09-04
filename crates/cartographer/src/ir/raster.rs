@@ -3,5 +3,5 @@ use mapress_core::primitives::Rect;
 #[derive(Debug)]
 pub struct RasterNode {
     pub bounds: Rect,
-    pub data: Vec<u8>,
+    pub data: Box<Vec<u8>>,
 }

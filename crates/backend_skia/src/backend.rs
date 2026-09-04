@@ -510,6 +510,7 @@ fn render_point(canvas: &Canvas, node: &PointNode, opacity: f64) -> Option<Rect>
 fn render_raster(canvas: &Canvas, node: &RasterNode, opacity: f64) -> Option<Rect> {
     let RasterNode { bounds, data } = node;
 
+    let pixels = unsafe { Data::new_bytes(&data) };
     let Some(image) = images::raster_from_data(
         &ImageInfo::new(
             (bounds.width() as i32, bounds.height() as i32),
@@ -517,7 +518,7 @@ fn render_raster(canvas: &Canvas, node: &RasterNode, opacity: f64) -> Option<Rec
             AlphaType::Premul,
             None,
         ),
-        Data::new_copy(data),
+        pixels,
         bounds.width() as usize * 4,
     ) else {
         log::warn!("Failed to create image from raster data");

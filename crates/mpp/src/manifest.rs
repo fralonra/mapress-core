@@ -5,17 +5,17 @@ use crate::{Error, body::Body, header::Header};
 
 #[binrw]
 #[brw(little, magic = b"MAPRESS")]
-pub struct Mpp {
+pub struct Manifest {
     header: Header,
     body: Body,
 }
 
-impl Mpp {
+impl Manifest {
     pub fn from_project(project: &Project) -> Result<Self, Error> {
         let body = Body::from_project(project, None)?;
         let header = Header::new();
 
-        Ok(Mpp { header, body })
+        Ok(Manifest { header, body })
     }
 
     pub fn into_project(self) -> Project {
