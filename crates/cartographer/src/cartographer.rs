@@ -82,6 +82,7 @@ impl<B: BackendTrait> Cartographer<B> {
         let mut point_layer = RenderLayer::default();
         let mut block_layer = RenderLayer::default();
         let mut label_layer = RenderLayer::default();
+        let mut raster_layer = RenderLayer::default();
 
         let mut line_layers = BTreeMap::new();
 
@@ -208,18 +209,22 @@ impl<B: BackendTrait> Cartographer<B> {
                         MarkData::External(external) => match external.ty {
                             ExternalType::Image(point) => {
                                 if let Some(image) = rm.get_external_image(external.id) {
-                                    rasters.push(create_render_node_external_from_image(
-                                        Rect::new(
-                                            point,
-                                            (
-                                                point.x() + image.width as f64,
-                                                point.y() + image.height as f64,
-                                            )
-                                                .into(),
-                                        ),
+                                    let bounds = Rect::new(
+                                        point,
+                                        (
+                                            point.x() + image.width as f64,
+                                            point.y() + image.height as f64,
+                                        )
+                                            .into(),
+                                    );
+                                    let node = create_render_node_external_from_image(
+                                        bounds.clone(),
                                         image.buffer.clone(),
                                         opacity,
-                                    ));
+                                    );
+
+                                    self.bboxes.insert(mark.id, bounds);
+                                    raster_layer.add_node(node, mark.id);
                                 }
                             }
                         },
@@ -339,6 +344,7 @@ impl<B: BackendTrait> Cartographer<B> {
         });
 
         // Organise nodes
+        self.render_data.add_layer(raster_layer);
         self.render_data.add_layer(block_layer);
         for (_, (backgrounds, foregrounds)) in line_layers {
             self.render_data.add_layer(backgrounds);

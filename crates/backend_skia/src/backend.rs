@@ -525,13 +525,18 @@ fn render_raster(canvas: &Canvas, node: &RasterNode, opacity: f64) -> Option<Rec
         return None;
     };
 
-    let topleft = bounds.min();
-    let bounds = Rect::from(image.bounds());
+    let top_left = bounds.min();
+    let bounds = Rect::new(
+        bounds.min().x as f32,
+        bounds.min().y as f32,
+        bounds.max().x as f32,
+        bounds.max().y as f32,
+    );
 
     let mut paint = default_paint();
     paint.set_alpha_f(opacity.clamp(0.0, 1.0) as f32);
 
-    canvas.draw_image(image, point_to_skpoint(topleft), Some(&paint));
+    canvas.draw_image(image, point_to_skpoint(top_left), Some(&paint));
 
     Some(bounds)
 }
