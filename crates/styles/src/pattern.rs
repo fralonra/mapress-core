@@ -3,7 +3,7 @@ use mapress_primitives::Point;
 
 use crate::color::Color;
 
-#[derive(Debug, Clone, Copy, Default, Defaulted)]
+#[derive(Debug, Clone, Copy, Default, Defaulted, PartialEq, Eq)]
 #[cfg_attr(feature = "serde", derive(serde::Deserialize, serde::Serialize))]
 pub enum PatternExtendRule {
     #[default]
@@ -12,7 +12,7 @@ pub enum PatternExtendRule {
     Static,
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq)]
 #[cfg_attr(feature = "serde", derive(serde::Deserialize, serde::Serialize))]
 pub enum Pattern {
     // Shape, todo

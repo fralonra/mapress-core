@@ -2,7 +2,7 @@ use mapress_styles::{fill::Fill, pattern::PatternExtendRule};
 
 use crate::symbol::elements::LineElement;
 
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone, Default, PartialEq)]
 #[cfg_attr(
     feature = "serde",
     derive(serde::Deserialize, serde::Serialize),

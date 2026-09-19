@@ -19,7 +19,7 @@ pub enum LabelAlign {
     Bottom(f64),
 }
 
-#[derive(Debug, Clone, Defaulted)]
+#[derive(Debug, Clone, Defaulted, PartialEq)]
 #[cfg_attr(
     feature = "serde",
     derive(serde::Deserialize, serde::Serialize),

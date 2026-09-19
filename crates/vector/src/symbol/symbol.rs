@@ -33,6 +33,53 @@ pub enum SymbolStyle {
     },
 }
 
+impl PartialEq for SymbolStyle {
+    fn eq(&self, other: &Self) -> bool {
+        match self {
+            SymbolStyle::Block { elements } => {
+                let SymbolStyle::Block { elements: other } = other else {
+                    return false;
+                };
+
+                return compare_values(elements, other);
+            }
+            SymbolStyle::Line { elements } => {
+                let SymbolStyle::Line { elements: other } = other else {
+                    return false;
+                };
+
+                return compare_values(elements, other);
+            }
+            SymbolStyle::Point { elements } => {
+                let SymbolStyle::Point { elements: other } = other else {
+                    return false;
+                };
+
+                return compare_values(elements, other);
+            }
+        }
+
+        #[cfg(not(feature = "heap_alloc"))]
+        fn compare_values<T: PartialEq>(v1: &[T], v2: &[T]) -> bool {
+            if v1.len() != v2.len() {
+                return false;
+            }
+
+            v1.iter().zip(v2.iter()).all(|(a, b)| a == b)
+        }
+        #[cfg(feature = "heap_alloc")]
+        fn compare_values<T: PartialEq>(v1: &[Arc<RwLock<T>>], v2: &[Arc<RwLock<T>>]) -> bool {
+            if v1.len() != v2.len() {
+                return false;
+            }
+
+            v1.iter()
+                .zip(v2.iter())
+                .all(|(a, b)| *(a.read()) == *(b.read()))
+        }
+    }
+}
+
 impl SymbolStyle {
     pub fn new_block() -> Self {
         SymbolStyle::Block { elements: vec![] }
@@ -47,7 +94,7 @@ impl SymbolStyle {
     }
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq)]
 #[cfg_attr(feature = "serde", derive(serde::Deserialize, serde::Serialize))]
 pub struct Symbol {
     pub id: SymbolId,

@@ -2,7 +2,7 @@ use defaulted::Defaulted;
 
 use crate::{color::Color, pattern::Pattern};
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq)]
 #[cfg_attr(feature = "serde", derive(serde::Deserialize, serde::Serialize))]
 pub enum Fill {
     Color(Color),

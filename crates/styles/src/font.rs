@@ -3,7 +3,7 @@ use defaulted::Defaulted;
 const DEFAULT_FONT_FAMILY: &'static str = "Serif";
 const DEFAULT_FONT_SIZE: f64 = 16.0;
 
-#[derive(Debug, Clone, Copy, Default, Defaulted)]
+#[derive(Debug, Clone, Copy, Default, Defaulted, PartialEq, Eq)]
 #[cfg_attr(feature = "serde", derive(serde::Deserialize, serde::Serialize))]
 pub enum FontSlant {
     Italic,
@@ -13,7 +13,7 @@ pub enum FontSlant {
     Oblique,
 }
 
-#[derive(Debug, Clone, Copy, Default, Defaulted)]
+#[derive(Debug, Clone, Copy, Default, Defaulted, PartialEq, Eq)]
 #[cfg_attr(feature = "serde", derive(serde::Deserialize, serde::Serialize))]
 pub enum FontWeight {
     Bold,
@@ -23,7 +23,7 @@ pub enum FontWeight {
     Thin,
 }
 
-#[derive(Debug, Clone, Defaulted)]
+#[derive(Debug, Clone, Defaulted, PartialEq)]
 #[cfg_attr(
     feature = "serde",
     derive(serde::Deserialize, serde::Serialize),
