@@ -9,7 +9,8 @@ use crate::symbol::{BlockElement, LineElement, PointElement, SymbolSetId};
 
 pub type SymbolId = u64;
 
-#[derive(Debug, Clone)]
+#[derive(Debug)]
+#[cfg_attr(not(feature = "heap_alloc"), derive(Clone))]
 #[cfg_attr(feature = "serde", derive(serde::Deserialize, serde::Serialize))]
 #[cfg_attr(feature = "serde", serde(tag = "type"))]
 pub enum SymbolStyle {
@@ -31,6 +32,35 @@ pub enum SymbolStyle {
     Point {
         elements: Vec<Arc<RwLock<PointElement>>>,
     },
+}
+
+#[cfg(feature = "heap_alloc")]
+impl Clone for SymbolStyle {
+    fn clone(&self) -> Self {
+        match self {
+            SymbolStyle::Block { elements } => {
+                let elements = elements
+                    .iter()
+                    .map(|element| Arc::new(RwLock::new(element.read().clone())))
+                    .collect::<Vec<Arc<RwLock<BlockElement>>>>();
+                SymbolStyle::Block { elements }
+            }
+            SymbolStyle::Line { elements } => {
+                let elements = elements
+                    .iter()
+                    .map(|element| Arc::new(RwLock::new(element.read().clone())))
+                    .collect::<Vec<Arc<RwLock<LineElement>>>>();
+                SymbolStyle::Line { elements }
+            }
+            SymbolStyle::Point { elements } => {
+                let elements = elements
+                    .iter()
+                    .map(|element| Arc::new(RwLock::new(element.read().clone())))
+                    .collect::<Vec<Arc<RwLock<PointElement>>>>();
+                SymbolStyle::Point { elements }
+            }
+        }
+    }
 }
 
 impl PartialEq for SymbolStyle {
