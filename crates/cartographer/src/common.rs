@@ -39,6 +39,9 @@ pub fn create_render_node_block(
     }
 
     for stroke in &style.stroke {
+        #[cfg(feature = "heap_alloc")]
+        let stroke = &stroke.read();
+
         let (stroke_nodes, fill_nodes) =
             &mut create_render_node_line(shape.exterior().clone(), stroke, opacity);
         nodes.append(fill_nodes);

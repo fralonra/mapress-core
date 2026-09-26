@@ -10,7 +10,7 @@ use crate::symbol::{BlockElement, LineElement, PointElement, SymbolSetId};
 pub type SymbolId = u64;
 
 #[derive(Debug)]
-#[cfg_attr(not(feature = "heap_alloc"), derive(Clone))]
+#[cfg_attr(not(feature = "heap_alloc"), derive(Clone, PartialEq))]
 #[cfg_attr(feature = "serde", derive(serde::Deserialize, serde::Serialize))]
 #[cfg_attr(feature = "serde", serde(tag = "type"))]
 pub enum SymbolStyle {
@@ -63,6 +63,7 @@ impl Clone for SymbolStyle {
     }
 }
 
+#[cfg(feature = "heap_alloc")]
 impl PartialEq for SymbolStyle {
     fn eq(&self, other: &Self) -> bool {
         match self {
@@ -89,15 +90,6 @@ impl PartialEq for SymbolStyle {
             }
         }
 
-        #[cfg(not(feature = "heap_alloc"))]
-        fn compare_values<T: PartialEq>(v1: &[T], v2: &[T]) -> bool {
-            if v1.len() != v2.len() {
-                return false;
-            }
-
-            v1.iter().zip(v2.iter()).all(|(a, b)| a == b)
-        }
-        #[cfg(feature = "heap_alloc")]
         fn compare_values<T: PartialEq>(v1: &[Arc<RwLock<T>>], v2: &[Arc<RwLock<T>>]) -> bool {
             if v1.len() != v2.len() {
                 return false;
