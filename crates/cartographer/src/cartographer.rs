@@ -459,7 +459,13 @@ impl<B: BackendTrait> Cartographer<B> {
         style: &LabelStyle,
         opacity: f64,
     ) -> RenderNode {
-        // TODO apply label offset
+        let offset = label
+            .config
+            .as_ref()
+            .map(|config| config.offset)
+            .flatten()
+            .unwrap_or_default();
+
         let position = match &label.position {
             LabelPosition::Align(label_align) => {
                 let position = self
@@ -525,10 +531,15 @@ impl<B: BackendTrait> Cartographer<B> {
                     .flatten()
                     .unwrap_or(Point::default());
 
+                let position = position + offset;
                 LabelRenderPosition::Static(position)
             }
-            LabelPosition::Follow(config) => LabelRenderPosition::Follow(config.clone()),
-            LabelPosition::Static(point) => LabelRenderPosition::Static(*point),
+            LabelPosition::Follow(config) => LabelRenderPosition::Follow {
+                path: config.0.clone(),
+                offset,
+                rotate: config.1,
+            },
+            LabelPosition::Static(point) => LabelRenderPosition::Static(*point + offset),
         };
 
         create_render_node_label(label.text.clone(), position, style.clone(), opacity)

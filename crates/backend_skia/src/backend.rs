@@ -367,7 +367,11 @@ fn render_label(
     paragraph.layout(f32::MAX);
 
     let bounds = match &node.position {
-        LabelRenderPosition::Follow((path, rotate)) => {
+        LabelRenderPosition::Follow {
+            path,
+            offset,
+            rotate,
+        } => {
             let path = path_to_skpath(&path);
 
             let mut iter = ContourMeasureIter::new(&path, false, None);
@@ -395,7 +399,9 @@ fn render_label(
                 for i in 0..glyphs.len() {
                     let glyph_center = positions[i].x + widths[i] * 0.5;
 
-                    if let Some((pos, tangent)) = measure.pos_tan(glyph_center + i as f32 * 10.0) {
+                    if let Some((pos, tangent)) =
+                        measure.pos_tan(glyph_center + i as f32 * 10.0 + offset.x().max(0.0) as f32)
+                    {
                         let (cos, sin) = if *rotate {
                             (tangent.x, tangent.y)
                         } else {
@@ -403,7 +409,7 @@ fn render_label(
                         };
 
                         let anchor_x = widths[i] * 0.5;
-                        let anchor_y = positions[i].y;
+                        let anchor_y = positions[i].y - offset.y() as f32;
 
                         let tx = pos.x - (cos * anchor_x - sin * anchor_y);
                         let ty = pos.y - (sin * anchor_x + cos * anchor_y);
