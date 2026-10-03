@@ -5,16 +5,11 @@ edition.workspace = true
 
 [dependencies]
 mapress_styles = { workspace = true }
-# parking_lot = { workspace = true, optional = true }
 serde = { workspace = true, optional = true, features = ["derive"] }
 uuid = { workspace = true, features = ["v4"] }
 
 [features]
-heap_alloc = []
-heap_alloc_serde = ["heap_alloc", "serde", "serde/rc"]
-# heap_alloc = ["dep:parking_lot"]
-# heap_alloc_serde = ["heap_alloc", "serde", "parking_lot/serde", "serde/rc"]
 serde = ["dep:serde", "uuid/serde"]
 
 [package.metadata.cargo-all-features]
-skip_feature_sets = [["heap_alloc", "serde"]]
+skip_feature_sets = [["serde"]]

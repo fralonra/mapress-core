@@ -1,29 +1,45 @@
-use std::collections::BTreeSet;
-
 use mapress_styles::color::Color;
 use uuid::Uuid;
-
-use crate::gradient::Gradient;
-
-#[cfg(not(feature = "heap_alloc"))]
-type PaletteStopItem = PaletteStop;
-#[cfg(feature = "heap_alloc")]
-type PaletteStopItem = std::sync::Arc<PaletteStop>;
 
 pub type PaletteId = Uuid;
 
 #[derive(Debug, Clone, PartialEq)]
 #[cfg_attr(feature = "serde", derive(serde::Deserialize, serde::Serialize))]
-pub enum PaletteStopPattern {
+pub enum Band {
     Color(Color),
-    Gradient(Gradient),
+    // Gradient(Gradient),
 }
 
-impl Default for PaletteStopPattern {
+impl Default for Band {
     fn default() -> Self {
-        PaletteStopPattern::Color(Color::default())
+        Band::Color(Color::default())
     }
 }
+
+#[derive(Debug, Clone, Default, PartialEq)]
+#[cfg_attr(
+    feature = "serde",
+    derive(serde::Deserialize, serde::Serialize),
+    serde(default)
+)]
+pub struct IsoLine {
+    pub value: f64,
+    pub stroke: Option<Color>,
+}
+
+impl PartialOrd for IsoLine {
+    fn partial_cmp(&self, other: &Self) -> Option<std::cmp::Ordering> {
+        self.value.partial_cmp(&other.value)
+    }
+}
+
+impl Ord for IsoLine {
+    fn cmp(&self, other: &Self) -> std::cmp::Ordering {
+        self.value.total_cmp(&other.value)
+    }
+}
+
+impl Eq for IsoLine {}
 
 #[derive(Debug, Clone)]
 #[cfg_attr(
@@ -36,7 +52,8 @@ pub struct Palette {
     pub name: String,
     pub desc: String,
 
-    pub stops: BTreeSet<PaletteStopItem>,
+    bands: Vec<Band>,
+    isos: Vec<IsoLine>,
 }
 
 impl Default for Palette {
@@ -45,68 +62,78 @@ impl Default for Palette {
             id: PaletteId::new_v4(),
             name: String::default(),
             desc: String::default(),
-            stops: BTreeSet::default(),
+            bands: vec![Band::default()],
+            isos: vec![],
         }
     }
 }
 
 impl Palette {
-    pub fn add_stop(&mut self, stop: PaletteStop) {
-        #[cfg(not(feature = "heap_alloc"))]
-        self.stops.replace(stop);
-        #[cfg(feature = "heap_alloc")]
-        self.stops.replace(std::sync::Arc::new(stop));
+    pub fn add_iso(&mut self, value: f64, stroke: Option<Color>) -> usize {
+        let iso = IsoLine { value, stroke };
+        let index = match self.isos.binary_search(&iso) {
+            Ok(i) => i,
+            Err(i) => i,
+        };
+
+        self.bands.insert(index + 1, self.bands[index].clone());
+        self.isos.insert(index, iso);
+        return index;
     }
 
-    pub fn get_color(&self, value: f64) -> Option<Color> {
-        self.stops
-            .iter()
-            .find(|stop| value < stop.max)
-            .map(|stop| match &stop.pattern {
-                PaletteStopPattern::Color(color) => color.clone(),
-                PaletteStopPattern::Gradient(gradient) => {
-                    gradient.evaluate(value).unwrap_or_default()
-                }
-            })
+    pub fn clear_isos(&mut self) {
+        self.bands.truncate(1);
+        self.isos.clear();
+    }
+
+    pub fn get_bands(&self) -> impl Iterator<Item = &Band> {
+        self.bands.iter()
+    }
+
+    pub fn get_color(&self, value: f64) -> Color {
+        let index = self.isos.partition_point(|iso| iso.value <= value);
+
+        let Some(band) = self.bands.get(index) else {
+            unreachable!()
+        };
+
+        match band {
+            Band::Color(color) => color.clone(),
+            // Band::Gradient(gradient) => gradient.evaluate(value).unwrap_or_default(),
+        }
     }
 
     pub fn get_contours(&self) -> impl Iterator<Item = (f64, Color)> {
-        self.stops
+        self.isos
             .iter()
-            .filter(|stop| stop.border.is_some())
-            .map(|stop| (stop.max, stop.border.clone().unwrap()))
+            .filter(|iso| iso.stroke.is_some())
+            .map(|iso| (iso.value, iso.stroke.clone().unwrap()))
             .into_iter()
     }
 
-    pub fn remove_stop(&mut self, stop: &PaletteStopItem) {
-        self.stops.remove(stop);
+    pub fn get_isos(&self) -> impl Iterator<Item = &IsoLine> {
+        self.isos.iter()
+    }
+
+    pub fn remove_iso(&mut self, value: f64) -> bool {
+        let Ok(index) = self
+            .isos
+            .binary_search_by(|iso| value.total_cmp(&iso.value))
+        else {
+            return false;
+        };
+
+        self.bands.remove(index + 1);
+        self.isos.remove(index);
+        true
+    }
+
+    pub fn set_band(&mut self, index: usize, pattern: Band) -> bool {
+        let Some(band) = self.bands.get_mut(index) else {
+            return false;
+        };
+
+        *band = pattern;
+        true
     }
 }
-
-#[derive(Debug, Clone, Default, PartialEq)]
-#[cfg_attr(
-    feature = "serde",
-    derive(serde::Deserialize, serde::Serialize),
-    serde(default)
-)]
-pub struct PaletteStop {
-    pub max: f64,
-    pub pattern: PaletteStopPattern,
-    pub border: Option<Color>,
-}
-
-impl PartialOrd for PaletteStop {
-    fn partial_cmp(&self, other: &Self) -> Option<std::cmp::Ordering> {
-        self.max.partial_cmp(&other.max)
-    }
-}
-
-impl Ord for PaletteStop {
-    fn cmp(&self, other: &Self) -> std::cmp::Ordering {
-        self.max
-            .partial_cmp(&other.max)
-            .unwrap_or(std::cmp::Ordering::Equal)
-    }
-}
-
-impl Eq for PaletteStop {}

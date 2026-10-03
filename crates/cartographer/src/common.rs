@@ -156,17 +156,13 @@ pub fn create_render_node_raster_from_topo(
     let mut data = vec![0; raw.len() * 4];
     let mut index = 0;
     for value in raw {
-        if let Some(color) = palette.get_color(*value) {
-            data[index] = color.r;
-            data[index + 1] = color.g;
-            data[index + 2] = color.b;
-            data[index + 3] = color.a;
-        } else {
-            data[index] = 0;
-            data[index + 1] = 0;
-            data[index + 2] = 0;
-            data[index + 3] = 0;
-        }
+        let color = palette.get_color(*value);
+
+        data[index] = color.r;
+        data[index + 1] = color.g;
+        data[index + 2] = color.b;
+        data[index + 3] = color.a;
+
         index += 4
     }
     nodes.push(RenderNode::Raster((

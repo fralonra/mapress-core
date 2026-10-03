@@ -14,15 +14,10 @@ parking_lot = { workspace = true, optional = true }
 serde = { workspace = true, optional = true, features = ["derive"] }
 
 [features]
-heap_alloc = [
-    "dep:parking_lot",
-    "mapress_raster/heap_alloc",
-    "mapress_vector/heap_alloc",
-]
+heap_alloc = ["dep:parking_lot", "mapress_vector/heap_alloc"]
 heap_alloc_serde = [
     "heap_alloc",
     "serde",
-    "mapress_raster/heap_alloc_serde",
     "mapress_vector/heap_alloc_serde",
     "parking_lot/serde",
 ]
