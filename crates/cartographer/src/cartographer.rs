@@ -28,6 +28,7 @@ use crate::{
 
 pub struct Cartographer<B: BackendTrait> {
     backend: B,
+    rasters: Vec<RenderNode>,
     render_data: RenderData,
 
     bboxes: HashMap<MarkId, Rect>,
@@ -37,6 +38,7 @@ impl<B: BackendTrait> Cartographer<B> {
     pub fn new(backend: B) -> Self {
         Self {
             backend,
+            rasters: vec![],
             render_data: RenderData::default(),
             bboxes: HashMap::default(),
         }
@@ -67,7 +69,42 @@ impl<B: BackendTrait> Cartographer<B> {
         bbox
     }
 
-    pub fn draw(
+    pub fn hit_test(&self, point: Point) -> Option<HitTestResult> {
+        for (mark_id, bounds) in &self.bboxes {
+            if bounds.contains(&point) {
+                return Some(HitTestResult {
+                    mark: *mark_id,
+                    bounds: *bounds,
+                });
+            }
+        }
+
+        None
+    }
+
+    pub fn hit_test_with_skip<I>(&self, point: Point, skip_marks: I) -> Option<HitTestResult>
+    where
+        I: IntoIterator<Item = Mark>,
+    {
+        todo!()
+    }
+
+    pub fn hit_test_many(&self, rect: Rect) -> Vec<HitTestResult> {
+        let mut ids = vec![];
+
+        for (mark_id, bounds) in &self.bboxes {
+            if rect.contains(bounds) {
+                ids.push(HitTestResult {
+                    mark: *mark_id,
+                    bounds: *bounds,
+                });
+            }
+        }
+
+        ids
+    }
+
+    pub fn layout(
         &mut self,
         document: &Document,
         rm: &ResourceManager,
@@ -75,9 +112,8 @@ impl<B: BackendTrait> Cartographer<B> {
     ) {
         // TODO: retained mode
         self.bboxes.clear();
+        self.rasters.clear();
         self.render_data.clear();
-
-        let mut rasters = vec![];
 
         let mut point_layer = RenderLayer::default();
         let mut block_layer = RenderLayer::default();
@@ -107,7 +143,7 @@ impl<B: BackendTrait> Cartographer<B> {
                     palette,
                     opacity,
                 );
-                rasters.append(&mut nodes);
+                self.rasters.append(&mut nodes);
             }
             LayerData::Vector(layer) => {
                 let symbol_collection = global_resources.symbol_collection();
@@ -353,32 +389,6 @@ impl<B: BackendTrait> Cartographer<B> {
         self.render_data.add_layer(point_layer);
         self.render_data.add_layer(label_layer);
 
-        self.backend.clear();
-
-        // Raster render
-        for node in &rasters {
-            self.backend.render(node);
-        }
-
-        // Vector render
-        for layer in self.render_data.layers() {
-            for (mark_id, nodes) in layer.nodes() {
-                for node in nodes {
-                    let Some(bounds) = self.backend.render(node) else {
-                        continue;
-                    };
-
-                    if let RenderNode::Label(_) = node {
-                        if let Some(bbox) = self.bboxes.get(&mark_id) {
-                            merge_rects(*bbox, bounds);
-                        } else {
-                            self.bboxes.insert(*mark_id, bounds);
-                        }
-                    }
-                }
-            }
-        }
-
         #[cfg(not(feature = "heap_alloc"))]
         type LayerStruct = Layer;
         #[cfg(feature = "heap_alloc")]
@@ -417,39 +427,32 @@ impl<B: BackendTrait> Cartographer<B> {
         }
     }
 
-    pub fn hit_test(&self, point: Point) -> Option<HitTestResult> {
-        for (mark_id, bounds) in &self.bboxes {
-            if bounds.contains(&point) {
-                return Some(HitTestResult {
-                    mark: *mark_id,
-                    bounds: *bounds,
-                });
-            }
+    pub fn render(&mut self) {
+        self.backend.clear();
+
+        // Raster render
+        for node in &self.rasters {
+            self.backend.render(node);
         }
 
-        None
-    }
+        // Vector render
+        for layer in self.render_data.layers() {
+            for (mark_id, nodes) in layer.nodes() {
+                for node in nodes {
+                    let Some(bounds) = self.backend.render(node) else {
+                        continue;
+                    };
 
-    pub fn hit_test_with_skip<I>(&self, point: Point, skip_marks: I) -> Option<HitTestResult>
-    where
-        I: IntoIterator<Item = Mark>,
-    {
-        todo!()
-    }
-
-    pub fn hit_test_many(&self, rect: Rect) -> Vec<HitTestResult> {
-        let mut ids = vec![];
-
-        for (mark_id, bounds) in &self.bboxes {
-            if rect.contains(bounds) {
-                ids.push(HitTestResult {
-                    mark: *mark_id,
-                    bounds: *bounds,
-                });
+                    if let RenderNode::Label(_) = node {
+                        if let Some(bbox) = self.bboxes.get(&mark_id) {
+                            merge_rects(*bbox, bounds);
+                        } else {
+                            self.bboxes.insert(*mark_id, bounds);
+                        }
+                    }
+                }
             }
         }
-
-        ids
     }
 
     fn create_render_node_label(
