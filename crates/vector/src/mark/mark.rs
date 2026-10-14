@@ -76,7 +76,8 @@ impl Mark {
     }
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug)]
+#[cfg_attr(not(feature = "heap_alloc"), derive(Clone))]
 #[cfg_attr(feature = "serde", derive(serde::Deserialize, serde::Serialize))]
 pub enum MarkData {
     Block {
@@ -142,6 +143,49 @@ pub enum MarkData {
         #[cfg(feature = "heap_alloc")]
         label: Option<Arc<RwLock<Label>>>,
     },
+}
+
+#[cfg(feature = "heap_alloc")]
+impl Clone for MarkData {
+    fn clone(&self) -> Self {
+        match self {
+            MarkData::Block {
+                geo,
+                symbol,
+                config,
+                label,
+            } => MarkData::Block {
+                geo: geo.clone(),
+                symbol: symbol.clone(),
+                config: config.clone(),
+                label: label
+                    .as_ref()
+                    .map(|label| Arc::new(RwLock::new(label.read().clone()))),
+            },
+            MarkData::External(external) => MarkData::External(external.clone()),
+            MarkData::Label(label) => MarkData::Label(Arc::new(RwLock::new(label.read().clone()))),
+            MarkData::Line {
+                geo,
+                symbol,
+                config,
+                label,
+            } => MarkData::Line {
+                geo: geo.clone(),
+                symbol: symbol.clone(),
+                config: config.clone(),
+                label: label
+                    .as_ref()
+                    .map(|label| Arc::new(RwLock::new(label.read().clone()))),
+            },
+            MarkData::Point { geo, symbol, label } => MarkData::Point {
+                geo: geo.clone(),
+                symbol: symbol.clone(),
+                label: label
+                    .as_ref()
+                    .map(|label| Arc::new(RwLock::new(label.read().clone()))),
+            },
+        }
+    }
 }
 
 impl MarkData {
