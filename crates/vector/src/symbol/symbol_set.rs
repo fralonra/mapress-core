@@ -12,7 +12,7 @@ pub(crate) type SymbolItem = std::sync::Arc<parking_lot::RwLock<Symbol>>;
 
 pub type SymbolSetId = Uuid;
 
-#[derive(Debug, Clone)]
+#[derive(Debug)]
 #[cfg_attr(feature = "serde", derive(serde::Deserialize, serde::Serialize))]
 pub struct SymbolSet {
     pub id: SymbolSetId,

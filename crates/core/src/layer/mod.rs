@@ -5,7 +5,7 @@ pub use crate::layer::{raster::RasterLayer, vector::VectorLayer};
 
 pub type LayerId = u64;
 
-#[derive(Debug, Clone)]
+#[derive(Debug)]
 #[cfg_attr(feature = "serde", derive(serde::Deserialize, serde::Serialize))]
 pub struct Layer {
     pub id: LayerId,
@@ -47,7 +47,7 @@ impl Layer {
     }
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug)]
 #[cfg_attr(feature = "serde", derive(serde::Deserialize, serde::Serialize))]
 pub enum LayerData {
     Vector(VectorLayer),

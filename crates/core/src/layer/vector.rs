@@ -6,7 +6,7 @@ type MarkItem = Mark;
 #[cfg(feature = "heap_alloc")]
 type MarkItem = std::sync::Arc<parking_lot::RwLock<Mark>>;
 
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Default)]
 #[cfg_attr(feature = "serde", derive(serde::Deserialize, serde::Serialize))]
 pub struct VectorLayer {
     pub marks: IndexMap<MarkId, MarkItem>,

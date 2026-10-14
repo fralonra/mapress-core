@@ -1,7 +1,7 @@
 use libnoise::{Generator, Source};
 use mapress_raster::palette::PaletteId;
 
-#[derive(Debug, Clone)]
+#[derive(Debug)]
 #[cfg_attr(feature = "serde", derive(serde::Deserialize, serde::Serialize))]
 pub struct RasterLayer {
     pub palette: Option<PaletteId>,
