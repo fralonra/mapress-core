@@ -4,21 +4,12 @@ use mapress_cartographer::cartographer::Cartographer;
 use mapress_core::{
     document::Document,
     layer::{Layer, LayerData},
-    primitives::{Line, Point, Polygon, Rect},
-    raster::{
-        gradient::{Gradient, GradientFormula},
-        palette::{Palette, PaletteStop, PaletteStopPattern},
-    },
+    primitives::{Point, Polygon, Rect},
+    raster::palette::{Band, Palette},
     resource_manager::ResourceManager,
-    styles::{
-        color::Color,
-        fill::Fill,
-        label::{LabelAlign, LabelStyle},
-        pattern::Pattern,
-        stroke::Stroke,
-    },
+    styles::{color::Color, fill::Fill, label::LabelStyle, pattern::Pattern, stroke::Stroke},
     vector::{
-        mark::{Label, LabelPosition, Mark, MarkData},
+        mark::{Label, LabelAlign, LabelPosition, Mark, MarkData},
         symbol::{
             BlockElement, LineElement, PointElement, Symbol, SymbolRef, SymbolSet, SymbolStyle,
         },
@@ -109,22 +100,11 @@ fn main() {
     );
 
     let mut palette = Palette::default();
-    palette.add_stop(PaletteStop {
-        max: 0.0,
-        pattern: PaletteStopPattern::Color(Color::new_rgb(30, 144, 255)),
-        border: Some(Color::new_rgb(130, 10, 10)),
-    });
-    palette.add_stop(PaletteStop {
-        max: 1.0,
-        pattern: PaletteStopPattern::Gradient(Gradient {
-            max: 1.0,
-            min: 0.0,
-            from: Color::new_rgb(255, 255, 255),
-            to: Color::new_rgb(0, 0, 0),
-            formula: GradientFormula::Linear,
-        }),
-        border: None,
-    });
+    palette.add_iso(0.0, Some(Color::new_rgb(130, 10, 10)));
+    palette.add_iso(1.0, None);
+    palette.set_band(0, Band::Color(Color::new_rgb(130, 10, 10)));
+    palette.set_band(1, Band::Color(Color::new_rgb(255, 255, 255)));
+
     // palette.add_stop(PaletteStop {
     //     max: 0.0,
     //     pattern: PaletteStopPattern::Color(Color::new_rgb(30, 144, 255)),
@@ -313,7 +293,8 @@ fn main() {
     let mut cartographer = Cartographer::new(backend);
     // cartographer.backend().set_pivot(200.0, 200.0);
     // cartographer.backend().scale(8.0);
-    cartographer.draw(&doc, &ResourceManager::default(), &resources);
+    cartographer.layout(&doc, &ResourceManager::default(), &resources);
+    cartographer.render();
 
     let data = cartographer
         .backend()

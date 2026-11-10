@@ -7,9 +7,9 @@ use mapress_core::{
     layer::{Layer, LayerData},
     primitives::{Point, Rect, rect_zero},
     resource_manager::ResourceManager,
-    styles::label::{LabelAlign, LabelStyle},
+    styles::label::LabelStyle,
     vector::{
-        mark::{ExternalType, Label, LabelPosition, Mark, MarkData, MarkId},
+        mark::{ExternalType, Label, LabelAlign, LabelPosition, Mark, MarkData, MarkId},
         symbol::SymbolStyle,
     },
 };

@@ -29,26 +29,26 @@ enum LabelAlign {
     Bottom(f64),
 }
 
-impl From<label::LabelAlign> for LabelAlign {
-    fn from(value: label::LabelAlign) -> Self {
+impl From<mark::LabelAlign> for LabelAlign {
+    fn from(value: mark::LabelAlign) -> Self {
         match value {
-            label::LabelAlign::Center => LabelAlign::Center,
-            label::LabelAlign::Left(margin) => LabelAlign::Left(margin),
-            label::LabelAlign::Top(margin) => LabelAlign::Top(margin),
-            label::LabelAlign::Right(margin) => LabelAlign::Right(margin),
-            label::LabelAlign::Bottom(margin) => LabelAlign::Bottom(margin),
+            mark::LabelAlign::Center => LabelAlign::Center,
+            mark::LabelAlign::Left(margin) => LabelAlign::Left(margin),
+            mark::LabelAlign::Top(margin) => LabelAlign::Top(margin),
+            mark::LabelAlign::Right(margin) => LabelAlign::Right(margin),
+            mark::LabelAlign::Bottom(margin) => LabelAlign::Bottom(margin),
         }
     }
 }
 
-impl Into<label::LabelAlign> for LabelAlign {
-    fn into(self) -> label::LabelAlign {
+impl Into<mark::LabelAlign> for LabelAlign {
+    fn into(self) -> mark::LabelAlign {
         match self {
-            LabelAlign::Center => label::LabelAlign::Center,
-            LabelAlign::Left(margin) => label::LabelAlign::Left(margin),
-            LabelAlign::Top(margin) => label::LabelAlign::Top(margin),
-            LabelAlign::Right(margin) => label::LabelAlign::Right(margin),
-            LabelAlign::Bottom(margin) => label::LabelAlign::Bottom(margin),
+            LabelAlign::Center => mark::LabelAlign::Center,
+            LabelAlign::Left(margin) => mark::LabelAlign::Left(margin),
+            LabelAlign::Top(margin) => mark::LabelAlign::Top(margin),
+            LabelAlign::Right(margin) => mark::LabelAlign::Right(margin),
+            LabelAlign::Bottom(margin) => mark::LabelAlign::Bottom(margin),
         }
     }
 }

@@ -1,7 +1,17 @@
 use mapress_primitives::{Line, Point};
-use mapress_styles::label::{LabelAlign, LabelStyle};
+use mapress_styles::label::LabelStyle;
 
 use crate::mark::configs::LabelConfig;
+
+#[derive(Debug, Clone, Copy)]
+#[cfg_attr(feature = "serde", derive(serde::Deserialize, serde::Serialize))]
+pub enum LabelAlign {
+    Center,
+    Left(f64),
+    Top(f64),
+    Right(f64),
+    Bottom(f64),
+}
 
 #[derive(Debug, Clone)]
 #[cfg_attr(feature = "serde", derive(serde::Deserialize, serde::Serialize))]
