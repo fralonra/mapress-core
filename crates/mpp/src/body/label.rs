@@ -55,6 +55,33 @@ impl Into<mark::LabelAlign> for LabelAlign {
 
 #[binrw]
 #[brw(little)]
+enum LabelOrientation {
+    #[brw(magic = 0u8)]
+    Horizontal,
+    #[brw(magic = 1u8)]
+    Vertical,
+}
+
+impl From<mark::LabelOrientation> for LabelOrientation {
+    fn from(value: mark::LabelOrientation) -> Self {
+        match value {
+            mark::LabelOrientation::Horizontal => LabelOrientation::Horizontal,
+            mark::LabelOrientation::Vertical => LabelOrientation::Vertical,
+        }
+    }
+}
+
+impl Into<mark::LabelOrientation> for LabelOrientation {
+    fn into(self) -> mark::LabelOrientation {
+        match self {
+            LabelOrientation::Horizontal => mark::LabelOrientation::Horizontal,
+            LabelOrientation::Vertical => mark::LabelOrientation::Vertical,
+        }
+    }
+}
+
+#[binrw]
+#[brw(little)]
 enum LabelPosition {
     #[brw(magic = 0u8)]
     Align(LabelAlign),
@@ -95,6 +122,7 @@ impl Into<mark::LabelPosition> for LabelPosition {
 #[brw(little)]
 pub(super) struct Label {
     text: NullString,
+    orientation: LabelOrientation,
     position: LabelPosition,
     style: BinOption<LabelStyle>,
     offset: BinOption<Point>,
@@ -104,6 +132,7 @@ impl From<&mark::Label> for Label {
     fn from(value: &mark::Label) -> Self {
         Label {
             text: NullString::from(value.text.as_str()),
+            orientation: LabelOrientation::from(value.orientation),
             position: LabelPosition::from(&value.position),
             style: BinOption::from(value.style.as_ref().map(|style| LabelStyle::from(style))),
             offset: BinOption::from(
@@ -129,6 +158,7 @@ impl Into<mark::Label> for Label {
         mark::Label {
             text: self.text.to_string(),
             position: self.position.into(),
+            orientation: self.orientation.into(),
             style: self.style.map(|style| style.into()),
             config: if self.offset.is_some() {
                 Some(LabelConfig {

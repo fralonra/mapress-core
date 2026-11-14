@@ -12,6 +12,7 @@ log = { workspace = true }
 mapress_core = { workspace = true }
 mapress_resources = { workspace = true }
 parking_lot = { workspace = true, optional = true }
+unicode-segmentation = "1.13.3"
 
 [features]
 heap_alloc = [

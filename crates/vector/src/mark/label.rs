@@ -1,3 +1,4 @@
+use defaulted::Defaulted;
 use mapress_primitives::{Line, Point};
 use mapress_styles::label::LabelStyle;
 
@@ -11,6 +12,15 @@ pub enum LabelAlign {
     Top(f64),
     Right(f64),
     Bottom(f64),
+}
+
+#[derive(Debug, Clone, Copy, Default, Defaulted, PartialEq)]
+#[cfg_attr(feature = "serde", derive(serde::Deserialize, serde::Serialize))]
+pub enum LabelOrientation {
+    #[default]
+    #[defaulted(default)]
+    Horizontal,
+    Vertical,
 }
 
 #[derive(Debug, Clone)]
@@ -44,6 +54,11 @@ impl Default for LabelPosition {
 pub struct Label {
     pub text: String,
     pub position: LabelPosition,
+    #[cfg_attr(
+        feature = "serde",
+        serde(skip_serializing_if = "defaulted::Defaulted::is_defaulted")
+    )]
+    pub orientation: LabelOrientation,
     #[cfg_attr(
         feature = "serde",
         serde(skip_serializing_if = "defaulted::Defaulted::is_defaulted")

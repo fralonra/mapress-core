@@ -9,11 +9,15 @@ use mapress_core::{
     resource_manager::ResourceManager,
     styles::label::LabelStyle,
     vector::{
-        mark::{ExternalType, Label, LabelAlign, LabelPosition, Mark, MarkData, MarkId},
+        mark::{
+            ExternalType, Label, LabelAlign, LabelOrientation, LabelPosition, Mark, MarkData,
+            MarkId,
+        },
         symbol::SymbolStyle,
     },
 };
 use mapress_resources::Resources;
+use unicode_segmentation::UnicodeSegmentation;
 
 use crate::{
     backend::BackendTrait,
@@ -462,6 +466,13 @@ impl<B: BackendTrait> Cartographer<B> {
         style: &LabelStyle,
         opacity: f64,
     ) -> RenderNode {
+        let text = match label.orientation {
+            LabelOrientation::Horizontal => label.text.clone(),
+            LabelOrientation::Vertical => {
+                label.text.graphemes(true).collect::<Vec<&str>>().join("\n")
+            }
+        };
+
         let offset = label
             .config
             .as_ref()
@@ -476,7 +487,7 @@ impl<B: BackendTrait> Cartographer<B> {
                     .get(&mark_id)
                     .map(|mark_bounds| {
                         let pseudo_node = create_render_node_label(
-                            label.text.clone(),
+                            text.clone(),
                             LabelRenderPosition::Static(Point::default()),
                             style.clone(),
                             opacity,
@@ -545,7 +556,7 @@ impl<B: BackendTrait> Cartographer<B> {
             LabelPosition::Static(point) => LabelRenderPosition::Static(*point + offset),
         };
 
-        create_render_node_label(label.text.clone(), position, style.clone(), opacity)
+        create_render_node_label(text, position, style.clone(), opacity)
     }
 
     fn layout_mark(&mut self, mark_id: MarkId, node: &RenderNode) {
