@@ -169,7 +169,12 @@ fn default_paint() -> Paint {
     paint
 }
 
+fn mixed_opacity(opacity: f64, alpha: u8) -> f64 {
+    (opacity.clamp(0.0, 1.0) * alpha as f64) / 255.0
+}
+
 fn paint_from_block_style(style: &BlockStyle, opacity: f64) -> Paint {
+    let mut opacity = opacity;
     let BlockStyle { extend_rule, fill } = style;
 
     let mut paint = default_paint();
@@ -178,6 +183,7 @@ fn paint_from_block_style(style: &BlockStyle, opacity: f64) -> Paint {
     match fill {
         fill::Fill::Color(color) => {
             paint.set_color(Color::from_rgb(color.r, color.g, color.b));
+            opacity = mixed_opacity(opacity, color.a);
         }
         fill::Fill::Pattern(pattern) => match pattern {
             pattern::Pattern::Svg { .. } => {}
@@ -185,11 +191,12 @@ fn paint_from_block_style(style: &BlockStyle, opacity: f64) -> Paint {
         },
     };
 
-    paint.set_alpha_f(opacity.clamp(0.0, 1.0) as f32);
+    paint.set_alpha_f(opacity as f32);
     paint
 }
 
 fn paint_from_line_style(style: &LineStyle, opacity: f64) -> Paint {
+    let mut opacity = opacity;
     let LineStyle {
         dash_array,
         dash_offset,
@@ -209,6 +216,7 @@ fn paint_from_line_style(style: &LineStyle, opacity: f64) -> Paint {
     match fill {
         fill::Fill::Color(color) => {
             paint.set_color(Color::from_rgb(color.r, color.g, color.b));
+            opacity = mixed_opacity(opacity, color.a);
         }
         fill::Fill::Pattern(pattern) => match pattern {
             pattern::Pattern::Svg { .. } => {}
@@ -232,7 +240,7 @@ fn paint_from_line_style(style: &LineStyle, opacity: f64) -> Paint {
 
     paint.set_stroke_width(*width as f32);
 
-    paint.set_alpha_f(opacity.clamp(0.0, 1.0) as f32);
+    paint.set_alpha_f(opacity as f32);
     paint
 }
 
@@ -322,12 +330,11 @@ fn render_label(
     };
     let font_style = FontStyle::new(weight, Width::NORMAL, slant);
 
-    let alpha = if opacity < 1.0 {
-        (style.fill.a as f64 * opacity.clamp(0.0, 1.0)) as u8
-    } else {
-        style.fill.a
-    };
-    let color = Color::from_argb(alpha, style.fill.r, style.fill.g, style.fill.b);
+    let color = Color::from_rgb(style.fill.r, style.fill.g, style.fill.b);
+
+    let mut paint = default_paint();
+    paint.set_color(color);
+    paint.set_alpha_f(mixed_opacity(opacity, style.fill.a) as f32);
 
     // TODO: stroke
     let mut text_style = TextStyle::default();
@@ -336,7 +343,7 @@ fn render_label(
         .set_font_size(font.size as f32)
         .set_font_style(font_style)
         .set_letter_spacing(style.letter_spacing as f32)
-        .set_color(color);
+        .set_foreground_paint(&paint);
 
     let mut ty = TextDecoration::NO_DECORATION;
     if style.decoration.line_through {
@@ -423,9 +430,6 @@ fn render_label(
                 if let Some(blob) =
                     TextBlob::from_rsxform(&glyphs[..transforms.len()], &transforms, info.font())
                 {
-                    let mut paint = default_paint();
-                    paint.set_alpha_f(opacity.clamp(0.0, 1.0) as f32);
-
                     canvas.draw_text_blob(&blob, (0.0, 0.0), &paint);
                 }
             });
@@ -471,7 +475,7 @@ fn render_point(canvas: &Canvas, node: &PointNode, opacity: f64) -> Option<Rect>
         pattern::Pattern::Circle { radius, color } => {
             let mut paint = default_paint();
             paint.set_color(Color::from_rgb(color.r, color.g, color.b));
-            paint.set_alpha_f(opacity.clamp(0.0, 1.0) as f32);
+            paint.set_alpha_f(mixed_opacity(opacity, color.a) as f32);
 
             let center = point_to_skpoint(*position);
             let radius = *radius as f32;
