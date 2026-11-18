@@ -94,8 +94,8 @@ pub fn create_render_node_line(
             LineNode {
                 path: path.clone(),
                 style: LineStyle {
-                    dash_array: vec![],
-                    dash_offset: 0.0,
+                    dash_array: style.dash_array.clone(),
+                    dash_offset: style.dash_offset,
                     fill,
                     line_cap: LineCap::default(),
                     line_join: LineJoin::default(),
