@@ -495,18 +495,23 @@ fn render_point(canvas: &Canvas, node: &PointNode, opacity: f64) -> Option<Rect>
             height,
         } => {
             // TODO caching
-            let Ok(dom) = Dom::from_str(source, FontMgr::empty()) else {
+            let Ok(mut dom) = Dom::from_str(source, FontMgr::empty()) else {
                 log::warn!("Failed to parse SVG source: {}", source);
                 return None;
             };
 
+            let root = dom.root();
+
             // TODO: apply size and pivot
+            if let Some(rect) = root.view_box() {
+                dom.set_container_size(rect.size());
+            }
+
             // TODO: apply alpha
             let top_left = point_to_skpoint(*position - *pivot);
             canvas.translate(top_left);
             dom.render(canvas);
 
-            let root = dom.root();
             Some(Rect::new(
                 top_left.x,
                 top_left.y,
