@@ -273,7 +273,7 @@ impl<B: BackendTrait> Cartographer<B> {
                 }
             }
 
-            if !line_backgrounds.is_empty() {
+            if !line_backgrounds.is_empty() || !line_foregrounds.is_empty() {
                 line_layers.push((line_backgrounds, line_foregrounds));
             }
         });
