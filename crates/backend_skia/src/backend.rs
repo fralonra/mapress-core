@@ -208,10 +208,20 @@ fn paint_from_line_style(style: &LineStyle, opacity: f64) -> Paint {
 
     let mut paint = default_paint();
     paint.set_style(PaintStyle::Stroke);
-    paint.set_path_effect(PathEffect::dash(
-        &dash_array.iter().map(|v| *v as f32).collect::<Vec<f32>>(),
-        *dash_offset as f32,
-    ));
+
+    let dash_len = if dash_array.len() % 2 == 1 {
+        dash_array.len() * 2
+    } else {
+        dash_array.len()
+    };
+
+    let intervals = dash_array
+        .iter()
+        .cycle()
+        .take(dash_len)
+        .map(|&v| v as f32)
+        .collect::<Vec<f32>>();
+    paint.set_path_effect(PathEffect::dash(&intervals, *dash_offset as f32));
 
     match fill {
         fill::Fill::Color(color) => {
