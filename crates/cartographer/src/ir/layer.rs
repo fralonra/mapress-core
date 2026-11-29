@@ -34,6 +34,10 @@ impl RenderLayer {
         self.nodes.clear();
     }
 
+    pub fn is_empty(&self) -> bool {
+        self.nodes.is_empty()
+    }
+
     pub fn nodes(&self) -> impl Iterator<Item = (&MarkId, &Vec<RenderNode>)> {
         self.nodes.iter()
     }

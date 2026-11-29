@@ -101,14 +101,10 @@ impl From<&mark::MarkData> for MarkData {
                 label: Label::from(label),
             }),
             mark::MarkData::Line {
-                geo,
-                symbol,
-                config,
-                label,
+                geo, symbol, label, ..
             } => MarkData::Line(MarkLine {
                 geo: Line::from(geo),
                 symbol: BinOption::from(symbol.as_ref().map(|symbol| SymbolRef::from(symbol))),
-                layer: BinOption::from(config.as_ref().map(|config| config.layer)),
                 label: BinOption::from(label.as_ref().map(|label| Label::from(label))),
             }),
             mark::MarkData::Point { geo, symbol, label } => MarkData::Point(MarkPoint {
@@ -131,13 +127,7 @@ impl Into<mark::MarkData> for MarkData {
             MarkData::Line(mark_line) => mark::MarkData::Line {
                 geo: mark_line.geo.into(),
                 symbol: mark_line.symbol.map(|symbol| symbol.into()),
-                config: if mark_line.layer.is_some() {
-                    Some(LineConfig {
-                        layer: mark_line.layer.map(|layer| layer).unwrap_or_default(),
-                    })
-                } else {
-                    None
-                },
+                config: None,
                 label: mark_line.label.map(|label| label.into()),
             },
             MarkData::Block(mark_block) => mark::MarkData::Block {
@@ -237,7 +227,6 @@ struct MarkLabel {
 struct MarkLine {
     geo: Line,
     symbol: BinOption<SymbolRef>,
-    layer: BinOption<i64>,
     label: BinOption<Label>,
 }
 
