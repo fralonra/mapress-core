@@ -518,15 +518,19 @@ fn render_point(canvas: &Canvas, node: &PointNode, opacity: f64) -> Option<Rect>
             }
 
             // TODO: apply alpha
-            let top_left = point_to_skpoint(*position - *pivot);
+            let width = root.width().value;
+            let height = root.height().value;
+            let top_left = point_to_skpoint(
+                *position - primitives::Point::new((width * 0.5) as f64, (height * 0.5) as f64),
+            );
             canvas.translate(top_left);
             dom.render(canvas);
 
             Some(Rect::new(
                 top_left.x,
                 top_left.y,
-                top_left.x + root.width().value,
-                top_left.y + root.height().value,
+                top_left.x + width,
+                top_left.y + height,
             ))
         }
     }
