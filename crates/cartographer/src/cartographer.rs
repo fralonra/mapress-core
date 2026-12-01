@@ -1,6 +1,6 @@
-use std::collections::{BTreeMap, HashMap};
+use std::collections::HashMap;
 
-use geo::Contains;
+use geo::{Contains, Distance, Euclidean, Geometry};
 use indexmap::IndexMap;
 use mapress_core::{
     document::Document,
@@ -26,7 +26,7 @@ use crate::{
         create_render_node_line, create_render_node_point, create_render_node_raster_from_topo,
         merge_rects,
     },
-    hit_test::HitTestResult,
+    hit_test::{HitTestResult, HitTestShape},
     ir::{LabelRenderPosition, RenderData, RenderLayer, RenderNode},
 };
 
@@ -35,16 +35,16 @@ pub struct Cartographer<B: BackendTrait> {
     rasters: Vec<RenderNode>,
     render_data: RenderData,
 
-    bboxes: HashMap<MarkId, Rect>,
+    geos: HashMap<MarkId, HitTestShape>,
 }
 
 impl<B: BackendTrait> Cartographer<B> {
     pub fn new(backend: B) -> Self {
-        Self {
+        Cartographer {
             backend,
             rasters: vec![],
             render_data: RenderData::default(),
-            bboxes: HashMap::default(),
+            geos: HashMap::default(),
         }
     }
 
@@ -58,27 +58,42 @@ impl<B: BackendTrait> Cartographer<B> {
     {
         let mut bbox = rect_zero();
         for mark_id in marks.into_iter() {
-            let Some(bounds) = self.bboxes.get(&mark_id) else {
+            let Some(shape) = self.geos.get(&mark_id) else {
                 continue;
             };
 
+            let bounds = shape.bounds;
             if bbox.width() == 0.0 || bbox.height() == 0.0 {
-                bbox = *bounds;
+                bbox = bounds;
                 continue;
             }
 
-            merge_rects(bbox, *bounds);
+            merge_rects(bbox, bounds);
         }
 
         bbox
     }
 
-    pub fn hit_test(&self, point: Point) -> Option<HitTestResult> {
-        for (mark_id, bounds) in &self.bboxes {
-            if bounds.contains(&point) {
+    pub fn hit_test(&self, point: Point, tolerance: f64) -> Option<HitTestResult> {
+        for (mark_id, shape) in &self.geos {
+            if shape.bounds.contains(&point) {
+                if let Some(geo) = &shape.extra_geo {
+                    let matched = match geo {
+                        Geometry::LineString(geo) => {
+                            Euclidean.distance_within(&point, geo, tolerance)
+                        }
+                        Geometry::Polygon(geo) => Euclidean.distance_within(&point, geo, tolerance),
+                        _ => false,
+                    };
+
+                    if !matched {
+                        continue;
+                    }
+                }
+
                 return Some(HitTestResult {
                     mark: *mark_id,
-                    bounds: *bounds,
+                    bounds: shape.bounds,
                 });
             }
         }
@@ -96,11 +111,11 @@ impl<B: BackendTrait> Cartographer<B> {
     pub fn hit_test_many(&self, rect: Rect) -> Vec<HitTestResult> {
         let mut ids = vec![];
 
-        for (mark_id, bounds) in &self.bboxes {
-            if rect.contains(bounds) {
+        for (mark_id, shape) in &self.geos {
+            if rect.contains(&shape.bounds) {
                 ids.push(HitTestResult {
                     mark: *mark_id,
-                    bounds: *bounds,
+                    bounds: shape.bounds,
                 });
             }
         }
@@ -115,7 +130,7 @@ impl<B: BackendTrait> Cartographer<B> {
         global_resources: &Resources,
     ) {
         // TODO: retained mode
-        self.bboxes.clear();
+        self.geos.clear();
         self.rasters.clear();
         self.render_data.clear();
 
@@ -156,7 +171,7 @@ impl<B: BackendTrait> Cartographer<B> {
                 LayerData::Vector(layer) => {
                     let symbol_collection = global_resources.symbol_collection();
 
-                    for mark in layer.marks.values().rev() {
+                    for mark in layer.marks.values() {
                         #[cfg(feature = "heap_alloc")]
                         let mark = &mark.read();
 
@@ -176,7 +191,7 @@ impl<B: BackendTrait> Cartographer<B> {
 
                                             let node =
                                                 create_render_node_point(*geo, element, opacity);
-                                            self.layout_mark(mark.id, &node);
+                                            self.layout_mark(mark, &node);
 
                                             point_layer.add_node(node, mark.id);
                                         }
@@ -204,11 +219,11 @@ impl<B: BackendTrait> Cartographer<B> {
                                                 );
 
                                             for node in &stroke_nodes {
-                                                self.layout_mark(mark.id, node);
+                                                self.layout_mark(mark, node);
                                             }
 
                                             for node in &fill_nodes {
-                                                self.layout_mark(mark.id, node);
+                                                self.layout_mark(mark, node);
                                             }
 
                                             line_backgrounds.add_nodes(stroke_nodes, mark.id);
@@ -237,7 +252,7 @@ impl<B: BackendTrait> Cartographer<B> {
                                             );
 
                                             for node in &nodes {
-                                                self.layout_mark(mark.id, node);
+                                                self.layout_mark(mark, node);
                                             }
 
                                             block_layer.add_nodes(nodes, mark.id);
@@ -262,8 +277,14 @@ impl<B: BackendTrait> Cartographer<B> {
                                             opacity,
                                         );
 
-                                        self.bboxes.insert(mark.id, bounds);
                                         raster_layer.add_node(node, mark.id);
+
+                                        let shape = HitTestShape {
+                                            id: mark.id,
+                                            bounds,
+                                            extra_geo: None,
+                                        };
+                                        self.geos.insert(mark.id, shape);
                                     }
                                 }
                             },
@@ -283,7 +304,7 @@ impl<B: BackendTrait> Cartographer<B> {
             LayerData::Vector(layer) => {
                 let symbol_collection = global_resources.symbol_collection();
 
-                for mark in layer.marks.values().rev() {
+                for mark in layer.marks.values() {
                     #[cfg(feature = "heap_alloc")]
                     let mark = &mark.read();
 
@@ -406,7 +427,7 @@ impl<B: BackendTrait> Cartographer<B> {
         where
             F: FnMut(f64, &LayerData),
         {
-            for layer in layers.values().rev() {
+            for layer in layers.values() {
                 #[cfg(not(feature = "heap_alloc"))]
                 if !layer.visible {
                     continue;
@@ -452,10 +473,8 @@ impl<B: BackendTrait> Cartographer<B> {
                     };
 
                     if let RenderNode::Label(_) = node {
-                        if let Some(bbox) = self.bboxes.get(&mark_id) {
-                            merge_rects(*bbox, bounds);
-                        } else {
-                            self.bboxes.insert(*mark_id, bounds);
+                        if let Some(shape) = self.geos.get(&mark_id) {
+                            merge_rects(shape.bounds, bounds);
                         }
                     }
                 }
@@ -487,9 +506,9 @@ impl<B: BackendTrait> Cartographer<B> {
         let position = match &label.position {
             LabelPosition::Align(label_align) => {
                 let position = self
-                    .bboxes
+                    .geos
                     .get(&mark_id)
-                    .map(|mark_bounds| {
+                    .map(|shape| {
                         let pseudo_node = create_render_node_label(
                             text.clone(),
                             LabelRenderPosition::Static(Point::default()),
@@ -503,6 +522,7 @@ impl<B: BackendTrait> Cartographer<B> {
                         let label_width = label_bounds.width();
                         let label_height = label_bounds.height();
 
+                        let mark_bounds = shape.bounds;
                         let mut bounds = Rect::new((f64::MIN, f64::MIN), (f64::MAX, f64::MAX));
 
                         match label_align {
@@ -563,15 +583,26 @@ impl<B: BackendTrait> Cartographer<B> {
         create_render_node_label(text, position, style.clone(), opacity)
     }
 
-    fn layout_mark(&mut self, mark_id: MarkId, node: &RenderNode) {
+    fn layout_mark(&mut self, mark: &Mark, node: &RenderNode) {
         let Some(bounds) = self.backend.render(node) else {
             return;
         };
 
-        if let Some(bbox) = self.bboxes.get(&mark_id) {
-            merge_rects(*bbox, bounds);
+        if let Some(shape) = self.geos.get(&mark.id) {
+            merge_rects(shape.bounds, bounds);
         } else {
-            self.bboxes.insert(mark_id, bounds);
+            let extra_geo = match &mark.data {
+                MarkData::Block { geo, .. } => Some(Geometry::Polygon(geo.clone())),
+                MarkData::Line { geo, .. } => Some(Geometry::LineString(geo.clone())),
+                _ => None,
+            };
+
+            let shape = HitTestShape {
+                id: mark.id,
+                bounds,
+                extra_geo,
+            };
+            self.geos.insert(mark.id, shape);
         }
     }
 }
