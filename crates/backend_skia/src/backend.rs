@@ -510,19 +510,12 @@ fn render_point(canvas: &Canvas, node: &PointNode, opacity: f64) -> Option<Rect>
                 return None;
             };
 
-            let root = dom.root();
-
-            // TODO: apply size and pivot
-            if let Some(rect) = root.view_box() {
-                dom.set_container_size(rect.size());
-            }
+            let width = *width as f32;
+            let height = *height as f32;
+            dom.set_container_size((width, height));
 
             // TODO: apply alpha
-            let width = root.width().value;
-            let height = root.height().value;
-            let top_left = point_to_skpoint(
-                *position - primitives::Point::new((width * 0.5) as f64, (height * 0.5) as f64),
-            );
+            let top_left = point_to_skpoint(*position - *pivot);
             canvas.translate(top_left);
             dom.render(canvas);
 
