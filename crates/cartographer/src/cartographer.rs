@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use std::collections::BTreeMap;
 
 use geo::{Contains, Distance, Euclidean, Geometry};
 use indexmap::IndexMap;
@@ -35,7 +35,7 @@ pub struct Cartographer<B: BackendTrait> {
     rasters: Vec<RenderNode>,
     render_data: RenderData,
 
-    geos: HashMap<MarkId, HitTestShape>,
+    geos: BTreeMap<MarkId, HitTestShape>,
 }
 
 impl<B: BackendTrait> Cartographer<B> {
@@ -44,7 +44,7 @@ impl<B: BackendTrait> Cartographer<B> {
             backend,
             rasters: vec![],
             render_data: RenderData::default(),
-            geos: HashMap::default(),
+            geos: BTreeMap::default(),
         }
     }
 
@@ -75,7 +75,7 @@ impl<B: BackendTrait> Cartographer<B> {
     }
 
     pub fn hit_test(&self, point: Point, tolerance: f64) -> Option<HitTestResult> {
-        for (mark_id, shape) in &self.geos {
+        for (mark_id, shape) in self.geos.iter().rev() {
             if shape.bounds.contains(&point) {
                 if let Some(geo) = &shape.extra_geo {
                     let matched = match geo {
