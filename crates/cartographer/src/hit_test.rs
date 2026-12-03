@@ -10,4 +10,5 @@ pub struct HitTestShape {
     pub id: MarkId,
     pub bounds: Rect,
     pub extra_geo: Option<Geometry>,
+    pub label_bounds: Option<Rect>,
 }

@@ -236,14 +236,3 @@ pub fn create_render_node_raster_from_topo(
 
     nodes
 }
-
-pub fn merge_rects(mut this: Rect, other: Rect) {
-    this.set_min(Point::new(
-        this.min().x.min(other.min().x),
-        this.min().y.min(other.min().y),
-    ));
-    this.set_max(Point::new(
-        this.max().x.max(other.max().x),
-        this.max().y.max(other.max().y),
-    ));
-}
