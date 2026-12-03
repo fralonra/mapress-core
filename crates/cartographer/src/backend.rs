@@ -7,6 +7,8 @@ pub trait BackendTrait {
 
     fn render(&self, node: &RenderNode) -> Option<Rect>;
 
+    fn resize(&self, width: i32, height: i32);
+
     fn scale(&self, scale: f64);
 
     fn set_pivot(&self, x: f64, y: f64);

@@ -94,6 +94,11 @@ impl BackendTrait for SkiaBackend {
         bounds
     }
 
+    fn resize(&self, width: i32, height: i32) {
+        let surface = raster_n32_premul((width.max(1), height.max(1))).unwrap();
+        self.surface.replace(surface);
+    }
+
     fn scale(&self, scale: f64) {
         self.scale.set(scale as f32);
     }

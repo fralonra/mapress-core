@@ -482,6 +482,10 @@ impl<B: BackendTrait> Cartographer<B> {
         }
     }
 
+    pub fn resize(&mut self, width: i32, height: i32) {
+        self.backend.resize(width, height);
+    }
+
     fn create_render_node_label(
         &self,
         mark_id: MarkId,
