@@ -1,3 +1,4 @@
+use defaulted::Defaulted;
 use mapress_styles::color::Color;
 use uuid::Uuid;
 
@@ -16,7 +17,7 @@ impl Default for Band {
     }
 }
 
-#[derive(Debug, Default, PartialEq)]
+#[derive(Debug, Default, Defaulted, PartialEq)]
 #[cfg_attr(
     feature = "serde",
     derive(serde::Deserialize, serde::Serialize),
@@ -24,6 +25,10 @@ impl Default for Band {
 )]
 pub struct IsoLine {
     pub value: f64,
+    #[cfg_attr(
+        feature = "serde",
+        serde(skip_serializing_if = "defaulted::Defaulted::is_defaulted")
+    )]
     pub stroke: Option<Color>,
 }
 

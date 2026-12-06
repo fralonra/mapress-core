@@ -10,12 +10,13 @@ mod symbol_ref;
 use binrw::{NullString, binrw};
 use mapress_core::project::{Project, ProjectMeta};
 
-use crate::{Error, body::document::Document, compress::CompressOptions};
+use crate::{Error, bin_types::BinOption, body::document::Document, compress::CompressOptions};
 
 #[binrw]
 #[brw(little)]
 pub struct Body {
     name: NullString,
+    author: BinOption<NullString>,
 
     doc_count: u32,
     #[br(count = doc_count)]
@@ -33,6 +34,13 @@ impl Body {
 
         Ok(Body {
             name: NullString::from(project.meta.name.as_str()),
+            author: BinOption::from(
+                project
+                    .meta
+                    .author
+                    .as_ref()
+                    .map(|author| NullString::from(author.as_str())),
+            ),
             doc_count,
             documents: project
                 .documents
@@ -52,7 +60,7 @@ impl Body {
         Project {
             meta: ProjectMeta {
                 name: self.name.to_string(),
-                author: None,
+                author: self.author.map(|author| author.to_string()),
             },
             documents: self
                 .documents

@@ -1,5 +1,7 @@
 use binrw::binrw;
 
+use crate::SCHEMA_VERSION;
+
 #[binrw]
 #[brw(little)]
 pub struct Header {
@@ -8,6 +10,8 @@ pub struct Header {
 
 impl Header {
     pub fn new() -> Self {
-        Header { version: 0 }
+        Header {
+            version: SCHEMA_VERSION,
+        }
     }
 }
