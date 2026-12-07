@@ -33,7 +33,7 @@ pub enum LabelPosition {
 
 impl Default for LabelPosition {
     fn default() -> Self {
-        LabelPosition::Align(LabelAlign::Bottom(4.0))
+        LabelPosition::Align(LabelAlign::Bottom(0.0))
     }
 }
 
