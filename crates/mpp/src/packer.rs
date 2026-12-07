@@ -47,7 +47,7 @@ impl<'a> MppPacker<'a> {
     {
         let temp_dir = tempdir()?;
 
-        let manifest_file = File::create(&temp_dir.path().join(FILE_NAME_MANIFEST))?;
+        let manifest_file = File::create(temp_dir.path().join(FILE_NAME_MANIFEST))?;
         let manifest = Manifest::from_project(self.project)?;
         manifest.write(&mut BufWriter::new(manifest_file))?;
 

@@ -180,7 +180,7 @@ fn mixed_opacity(opacity: f64, alpha: u8) -> f64 {
 
 fn paint_from_block_style(style: &BlockStyle, opacity: f64) -> Paint {
     let mut opacity = opacity;
-    let BlockStyle { extend_rule, fill } = style;
+    let BlockStyle { fill, .. } = style;
 
     let mut paint = default_paint();
     paint.set_style(PaintStyle::Fill);
@@ -191,6 +191,7 @@ fn paint_from_block_style(style: &BlockStyle, opacity: f64) -> Paint {
             opacity = mixed_opacity(opacity, color.a);
         }
         fill::Fill::Pattern(pattern) => match pattern {
+            pattern::Pattern::Circle { .. } => {}
             pattern::Pattern::Svg { .. } => {}
             _ => {}
         },
@@ -234,6 +235,7 @@ fn paint_from_line_style(style: &LineStyle, opacity: f64) -> Paint {
             opacity = mixed_opacity(opacity, color.a);
         }
         fill::Fill::Pattern(pattern) => match pattern {
+            pattern::Pattern::Circle { .. } => {}
             pattern::Pattern::Svg { .. } => {}
             _ => {}
         },
@@ -268,7 +270,7 @@ fn path_to_skpath(path: &primitives::Line) -> Path {
     let mut path_builder = PathBuilder::default();
     path_builder.move_to(point_to_skpoint(start_point));
 
-    while let Some(point) = points.next() {
+    for point in points {
         path_builder.line_to(point_to_skpoint(point));
     }
 
@@ -301,7 +303,7 @@ fn render_block(canvas: &Canvas, node: &BlockNode, opacity: f64) -> Option<Rect>
         .set_fill_type(PathFillType::EvenOdd)
         .move_to(point_to_skpoint(start_point));
 
-    while let Some(point) = points.next() {
+    for point in points {
         path_builder.line_to(point_to_skpoint(point));
     }
 
@@ -312,7 +314,7 @@ fn render_block(canvas: &Canvas, node: &BlockNode, opacity: f64) -> Option<Rect>
 
         path_builder.move_to(point_to_skpoint(start_point));
 
-        while let Some(point) = points.next() {
+        for point in points {
             path_builder.line_to(point_to_skpoint(point));
         }
     }
@@ -394,12 +396,10 @@ fn render_label(
             offset,
             rotate,
         } => {
-            let path = path_to_skpath(&path);
+            let path = path_to_skpath(path);
 
             let mut iter = ContourMeasureIter::new(&path, false, None);
-            let Some(measure) = iter.next() else {
-                return None;
-            };
+            let measure = iter.next()?;
 
             paragraph.visit(|_, info| {
                 let Some(info) = info else {
@@ -531,13 +531,14 @@ fn render_point(canvas: &Canvas, node: &PointNode, opacity: f64) -> Option<Rect>
                 top_left.y + height,
             ))
         }
+        _ => None,
     }
 }
 
 fn render_raster(canvas: &Canvas, node: &RasterNode, opacity: f64) -> Option<Rect> {
     let RasterNode { bounds, data } = node;
 
-    let pixels = unsafe { Data::new_bytes(&data) };
+    let pixels = unsafe { Data::new_bytes(data) };
     let Some(image) = images::raster_from_data(
         &ImageInfo::new(
             (bounds.width() as i32, bounds.height() as i32),

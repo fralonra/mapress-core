@@ -88,10 +88,8 @@ impl<B: BackendTrait> Cartographer<B> {
                     };
                 }
 
-                if !matched {
-                    if let Some(label_bounds) = &shape.label_bounds {
-                        matched = label_bounds.contains(&point);
-                    }
+                if !matched && let Some(label_bounds) = &shape.label_bounds {
+                    matched = label_bounds.contains(&point);
                 }
 
                 if !matched {
@@ -108,7 +106,7 @@ impl<B: BackendTrait> Cartographer<B> {
         None
     }
 
-    pub fn hit_test_with_skip<I>(&self, point: Point, skip_marks: I) -> Option<HitTestResult>
+    pub fn hit_test_with_skip<I>(&self, _point: Point, _skip_marks: I) -> Option<HitTestResult>
     where
         I: IntoIterator<Item = Mark>,
     {
@@ -158,8 +156,7 @@ impl<B: BackendTrait> Cartographer<B> {
                 LayerData::Raster(layer) => {
                     let Some(palette) = layer
                         .palette
-                        .map(|id| global_resources.palettes().get(&id))
-                        .flatten()
+                        .and_then(|id| global_resources.palettes().get(&id))
                     else {
                         return;
                     };
@@ -279,7 +276,7 @@ impl<B: BackendTrait> Cartographer<B> {
                                                 .into(),
                                         );
                                         let node = create_render_node_external_from_image(
-                                            bounds.clone(),
+                                            bounds,
                                             image.buffer.clone(),
                                             opacity,
                                         );
@@ -308,8 +305,8 @@ impl<B: BackendTrait> Cartographer<B> {
         });
 
         // Create label nodes
-        iter_layers(&document.layers, |opacity, layer_data| match layer_data {
-            LayerData::Vector(layer) => {
+        iter_layers(&document.layers, |opacity, layer_data| {
+            if let LayerData::Vector(layer) = layer_data {
                 let symbol_collection = global_resources.symbol_collection();
 
                 for mark in layer.marks.values() {
@@ -421,7 +418,6 @@ impl<B: BackendTrait> Cartographer<B> {
                     }
                 }
             }
-            _ => {}
         });
 
         // Organise nodes
@@ -482,7 +478,7 @@ impl<B: BackendTrait> Cartographer<B> {
 
         // Vector render
         for layer in self.render_data.layers() {
-            for (mark_id, nodes) in layer.nodes() {
+            for (_, nodes) in layer.nodes() {
                 for node in nodes {
                     let _ = self.backend.render(node);
                 }
@@ -511,8 +507,7 @@ impl<B: BackendTrait> Cartographer<B> {
         let offset = label
             .config
             .as_ref()
-            .map(|config| config.offset)
-            .flatten()
+            .and_then(|config| config.offset)
             .unwrap_or_default();
 
         let position = match &label.position {
@@ -520,16 +515,14 @@ impl<B: BackendTrait> Cartographer<B> {
                 let position = self
                     .geos
                     .get(&mark_id)
-                    .map(|shape| {
+                    .and_then(|shape| {
                         let pseudo_node = create_render_node_label(
                             text.clone(),
                             LabelRenderPosition::Static(Point::default()),
                             style.clone(),
                             opacity,
                         );
-                        let Some(label_bounds) = self.backend.render(&pseudo_node) else {
-                            return None;
-                        };
+                        let label_bounds = self.backend.render(&pseudo_node)?;
 
                         let label_width = label_bounds.width();
                         let label_height = label_bounds.height();
@@ -578,8 +571,7 @@ impl<B: BackendTrait> Cartographer<B> {
 
                         Some(Point::new(bounds.min().x, bounds.min().y))
                     })
-                    .flatten()
-                    .unwrap_or(Point::default());
+                    .unwrap_or_default();
 
                 let position = position + offset;
                 LabelRenderPosition::Static(position)

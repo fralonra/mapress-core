@@ -3,16 +3,9 @@ use mapress_core::vector::mark::MarkId;
 
 use crate::ir::RenderNode;
 
+#[derive(Default)]
 pub struct RenderLayer {
     nodes: IndexMap<MarkId, Vec<RenderNode>>,
-}
-
-impl Default for RenderLayer {
-    fn default() -> Self {
-        RenderLayer {
-            nodes: IndexMap::default(),
-        }
-    }
 }
 
 impl RenderLayer {

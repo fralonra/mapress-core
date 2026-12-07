@@ -1,6 +1,6 @@
 use defaulted::Defaulted;
 
-const DEFAULT_FONT_FAMILY: &'static str = "Serif";
+const DEFAULT_FONT_FAMILY: &str = "Serif";
 const DEFAULT_FONT_SIZE: f64 = 16.0;
 
 #[derive(Debug, Clone, Copy, Default, Defaulted, PartialEq, Eq)]

@@ -4,16 +4,9 @@ use mapress_vector::mark::ExternalId;
 
 use crate::resource_manager::ImageResource;
 
+#[derive(Default)]
 pub struct ResourceManager {
     images: HashMap<ExternalId, ImageResource>,
-}
-
-impl Default for ResourceManager {
-    fn default() -> Self {
-        ResourceManager {
-            images: HashMap::default(),
-        }
-    }
 }
 
 impl ResourceManager {

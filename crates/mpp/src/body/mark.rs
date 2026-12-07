@@ -1,7 +1,7 @@
 use binrw::binrw;
 use mapress_core::{
     primitives,
-    vector::mark::{self, BlockConfig, LineConfig, MarkId},
+    vector::mark::{self, BlockConfig, MarkId},
 };
 
 use crate::{
@@ -29,9 +29,9 @@ impl From<mark::ExternalType> for ExternalType {
     }
 }
 
-impl Into<mark::ExternalType> for ExternalType {
-    fn into(self) -> mark::ExternalType {
-        match self {
+impl From<ExternalType> for mark::ExternalType {
+    fn from(value: ExternalType) -> mark::ExternalType {
+        match value {
             ExternalType::Image(point) => mark::ExternalType::Image(point.into()),
         }
     }
@@ -72,12 +72,11 @@ impl From<&mark::MarkData> for MarkData {
 
                 MarkData::Block(MarkBlock {
                     geo: Polygon::from(geo),
-                    symbol: BinOption::from(symbol.as_ref().map(|symbol| SymbolRef::from(symbol))),
+                    symbol: BinOption::from(symbol.as_ref().map(SymbolRef::from)),
                     custom_fill_color: BinOption::from(
                         config
                             .as_ref()
-                            .map(|config| config.custom_fill_color.map(|color| Color::from(color)))
-                            .flatten(),
+                            .and_then(|config| config.custom_fill_color.map(Color::from)),
                     ),
                     custom_pattern_spawn_point_count,
                     custom_pattern_spawn_points: config
@@ -90,7 +89,7 @@ impl From<&mark::MarkData> for MarkData {
                                 .collect::<Vec<Point>>()
                         })
                         .unwrap_or_default(),
-                    label: BinOption::from(label.as_ref().map(|label| Label::from(label))),
+                    label: BinOption::from(label.as_ref().map(Label::from)),
                 })
             }
             mark::MarkData::External(external) => MarkData::External(MarkExternal {
@@ -104,21 +103,21 @@ impl From<&mark::MarkData> for MarkData {
                 geo, symbol, label, ..
             } => MarkData::Line(MarkLine {
                 geo: Line::from(geo),
-                symbol: BinOption::from(symbol.as_ref().map(|symbol| SymbolRef::from(symbol))),
-                label: BinOption::from(label.as_ref().map(|label| Label::from(label))),
+                symbol: BinOption::from(symbol.as_ref().map(SymbolRef::from)),
+                label: BinOption::from(label.as_ref().map(Label::from)),
             }),
             mark::MarkData::Point { geo, symbol, label } => MarkData::Point(MarkPoint {
                 geo: Point::from(*geo),
-                symbol: BinOption::from(symbol.as_ref().map(|symbol| SymbolRef::from(symbol))),
-                label: BinOption::from(label.as_ref().map(|label| Label::from(label))),
+                symbol: BinOption::from(symbol.as_ref().map(SymbolRef::from)),
+                label: BinOption::from(label.as_ref().map(Label::from)),
             }),
         }
     }
 }
 
-impl Into<mark::MarkData> for MarkData {
-    fn into(self) -> mark::MarkData {
-        match self {
+impl From<MarkData> for mark::MarkData {
+    fn from(value: MarkData) -> mark::MarkData {
+        match value {
             MarkData::Point(mark_point) => mark::MarkData::Point {
                 geo: mark_point.geo.into(),
                 symbol: mark_point.symbol.map(|symbol| symbol.into()),
@@ -181,19 +180,19 @@ impl From<&std::sync::Arc<parking_lot::RwLock<mark::Mark>>> for Mark {
     }
 }
 
-impl Into<mark::Mark> for Mark {
-    fn into(self) -> mark::Mark {
+impl From<Mark> for mark::Mark {
+    fn from(value: Mark) -> mark::Mark {
         mark::Mark {
-            id: self.id,
-            data: self.data.into(),
+            id: value.id,
+            data: value.data.into(),
         }
     }
 }
 
 #[cfg(feature = "heap_alloc")]
-impl Into<std::sync::Arc<parking_lot::RwLock<mark::Mark>>> for Mark {
-    fn into(self) -> std::sync::Arc<parking_lot::RwLock<mark::Mark>> {
-        std::sync::Arc::new(parking_lot::RwLock::new(self.into()))
+impl From<Mark> for std::sync::Arc<parking_lot::RwLock<mark::Mark>> {
+    fn from(value: Mark) -> std::sync::Arc<parking_lot::RwLock<mark::Mark>> {
+        std::sync::Arc::new(parking_lot::RwLock::new(value.into()))
     }
 }
 

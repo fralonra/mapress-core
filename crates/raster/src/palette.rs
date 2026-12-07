@@ -34,7 +34,7 @@ pub struct IsoLine {
 
 impl PartialOrd for IsoLine {
     fn partial_cmp(&self, other: &Self) -> Option<std::cmp::Ordering> {
-        self.value.partial_cmp(&other.value)
+        Some(self.cmp(other))
     }
 }
 
@@ -83,7 +83,7 @@ impl Palette {
 
         self.bands.insert(index + 1, self.bands[index].clone());
         self.isos.insert(index, iso);
-        return index;
+        index
     }
 
     pub fn clear_isos(&mut self) {
@@ -103,7 +103,7 @@ impl Palette {
         };
 
         match band {
-            Band::Color(color) => color.clone(),
+            Band::Color(color) => *color,
             // Band::Gradient(gradient) => gradient.evaluate(value).unwrap_or_default(),
         }
     }
@@ -112,8 +112,7 @@ impl Palette {
         self.isos
             .iter()
             .filter(|iso| iso.stroke.is_some())
-            .map(|iso| (iso.value, iso.stroke.clone().unwrap()))
-            .into_iter()
+            .map(|iso| (iso.value, iso.stroke.unwrap()))
     }
 
     pub fn get_isos(&self) -> impl Iterator<Item = &IsoLine> {

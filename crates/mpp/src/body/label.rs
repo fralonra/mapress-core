@@ -41,9 +41,9 @@ impl From<mark::LabelAlign> for LabelAlign {
     }
 }
 
-impl Into<mark::LabelAlign> for LabelAlign {
-    fn into(self) -> mark::LabelAlign {
-        match self {
+impl From<LabelAlign> for mark::LabelAlign {
+    fn from(value: LabelAlign) -> mark::LabelAlign {
+        match value {
             LabelAlign::Center => mark::LabelAlign::Center,
             LabelAlign::Left(margin) => mark::LabelAlign::Left(margin),
             LabelAlign::Top(margin) => mark::LabelAlign::Top(margin),
@@ -71,9 +71,9 @@ impl From<mark::LabelOrientation> for LabelOrientation {
     }
 }
 
-impl Into<mark::LabelOrientation> for LabelOrientation {
-    fn into(self) -> mark::LabelOrientation {
-        match self {
+impl From<LabelOrientation> for mark::LabelOrientation {
+    fn from(value: LabelOrientation) -> mark::LabelOrientation {
+        match value {
             LabelOrientation::Horizontal => mark::LabelOrientation::Horizontal,
             LabelOrientation::Vertical => mark::LabelOrientation::Vertical,
         }
@@ -106,9 +106,9 @@ impl From<&mark::LabelPosition> for LabelPosition {
     }
 }
 
-impl Into<mark::LabelPosition> for LabelPosition {
-    fn into(self) -> mark::LabelPosition {
-        match self {
+impl From<LabelPosition> for mark::LabelPosition {
+    fn from(value: LabelPosition) -> mark::LabelPosition {
+        match value {
             LabelPosition::Align(label_align) => mark::LabelPosition::Align(label_align.into()),
             LabelPosition::Follow { line, rotate } => {
                 mark::LabelPosition::Follow((line.into(), rotate > 0))
@@ -134,13 +134,12 @@ impl From<&mark::Label> for Label {
             text: NullString::from(value.text.as_str()),
             orientation: LabelOrientation::from(value.orientation),
             position: LabelPosition::from(&value.position),
-            style: BinOption::from(value.style.as_ref().map(|style| LabelStyle::from(style))),
+            style: BinOption::from(value.style.as_ref().map(LabelStyle::from)),
             offset: BinOption::from(
                 value
                     .config
                     .as_ref()
-                    .map(|config| config.offset.map(|offset| Point::from(offset)))
-                    .flatten(),
+                    .and_then(|config| config.offset.map(Point::from)),
             ),
         }
     }
@@ -153,16 +152,16 @@ impl From<&std::sync::Arc<parking_lot::RwLock<mark::Label>>> for Label {
     }
 }
 
-impl Into<mark::Label> for Label {
-    fn into(self) -> mark::Label {
+impl From<Label> for mark::Label {
+    fn from(value: Label) -> mark::Label {
         mark::Label {
-            text: self.text.to_string(),
-            position: self.position.into(),
-            orientation: self.orientation.into(),
-            style: self.style.map(|style| style.into()),
-            config: if self.offset.is_some() {
+            text: value.text.to_string(),
+            position: value.position.into(),
+            orientation: value.orientation.into(),
+            style: value.style.map(|style| style.into()),
+            config: if value.offset.is_some() {
                 Some(LabelConfig {
-                    offset: self.offset.map(|point| point.into()),
+                    offset: value.offset.map(|point| point.into()),
                 })
             } else {
                 None
@@ -172,9 +171,9 @@ impl Into<mark::Label> for Label {
 }
 
 #[cfg(feature = "heap_alloc")]
-impl Into<std::sync::Arc<parking_lot::RwLock<mark::Label>>> for Label {
-    fn into(self) -> std::sync::Arc<parking_lot::RwLock<mark::Label>> {
-        std::sync::Arc::new(parking_lot::RwLock::new(self.into()))
+impl From<Label> for std::sync::Arc<parking_lot::RwLock<mark::Label>> {
+    fn from(value: Label) -> std::sync::Arc<parking_lot::RwLock<mark::Label>> {
+        std::sync::Arc::new(parking_lot::RwLock::new(value.into()))
     }
 }
 
@@ -196,21 +195,21 @@ impl From<&label::LabelStyle> for LabelStyle {
             fill: Color::from(value.fill),
             font: FontStyle::from(&value.font),
             letter_spacing: value.letter_spacing,
-            stroke: BinOption::from(value.stroke.map(|color| Color::from(color))),
+            stroke: BinOption::from(value.stroke.map(Color::from)),
             stroke_width: value.stroke_width,
         }
     }
 }
 
-impl Into<label::LabelStyle> for LabelStyle {
-    fn into(self) -> label::LabelStyle {
+impl From<LabelStyle> for label::LabelStyle {
+    fn from(value: LabelStyle) -> label::LabelStyle {
         label::LabelStyle {
-            decoration: self.decoration.into(),
-            fill: self.fill.into(),
-            font: self.font.into(),
-            letter_spacing: self.letter_spacing,
-            stroke: self.stroke.map(|color| color.into()),
-            stroke_width: self.stroke_width,
+            decoration: value.decoration.into(),
+            fill: value.fill.into(),
+            font: value.font.into(),
+            letter_spacing: value.letter_spacing,
+            stroke: value.stroke.map(|color| color.into()),
+            stroke_width: value.stroke_width,
         }
     }
 }
@@ -222,6 +221,7 @@ struct TextDecoration {
     line_through: bool,
     overline: bool,
     underline: bool,
+    #[skip]
     _reserved: B5,
 }
 
@@ -234,12 +234,12 @@ impl From<&text::TextDecoration> for TextDecoration {
     }
 }
 
-impl Into<text::TextDecoration> for TextDecoration {
-    fn into(self) -> text::TextDecoration {
+impl From<TextDecoration> for text::TextDecoration {
+    fn from(value: TextDecoration) -> text::TextDecoration {
         text::TextDecoration {
-            line_through: self.line_through(),
-            overline: self.overline(),
-            underline: self.underline(),
+            line_through: value.line_through(),
+            overline: value.overline(),
+            underline: value.underline(),
         }
     }
 }

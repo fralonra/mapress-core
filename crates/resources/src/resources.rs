@@ -15,18 +15,10 @@ type SymbolSetItem = SymbolSet;
 #[cfg(feature = "heap_alloc")]
 type SymbolSetItem = std::sync::Arc<parking_lot::RwLock<SymbolSet>>;
 
+#[derive(Default)]
 pub struct Resources {
     symbol_collection: SymbolCollection,
     palettes: BTreeMap<PaletteId, PaletteItem>,
-}
-
-impl Default for Resources {
-    fn default() -> Self {
-        Resources {
-            symbol_collection: SymbolCollection::default(),
-            palettes: BTreeMap::default(),
-        }
-    }
 }
 
 impl Resources {

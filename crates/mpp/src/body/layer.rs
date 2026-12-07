@@ -127,7 +127,7 @@ impl TryFrom<&layer::RasterLayer> for LayerRaster {
         let data: Vec<u8> = simple_compress(&value.data, &ChunkConfig::default())?;
 
         Ok(LayerRaster {
-            palette: BinOption::from(value.palette.map(|palette| BinUuid::from(palette))),
+            palette: BinOption::from(value.palette.map(BinUuid::from)),
             len: data.len() as u64,
             data,
         })
@@ -165,19 +165,15 @@ impl TryFrom<&layer::VectorLayer> for LayerVector {
 
         Ok(LayerVector {
             mark_count,
-            marks: value
-                .marks
-                .values()
-                .map(|mark| Mark::from(mark))
-                .collect::<Vec<Mark>>(),
+            marks: value.marks.values().map(Mark::from).collect::<Vec<Mark>>(),
         })
     }
 }
 
-impl Into<layer::VectorLayer> for LayerVector {
-    fn into(self) -> layer::VectorLayer {
+impl From<LayerVector> for layer::VectorLayer {
+    fn from(value: LayerVector) -> layer::VectorLayer {
         layer::VectorLayer {
-            marks: IndexMap::from_iter(self.marks.into_iter().map(|mark| (mark.id, mark.into()))),
+            marks: IndexMap::from_iter(value.marks.into_iter().map(|mark| (mark.id, mark.into()))),
         }
     }
 }

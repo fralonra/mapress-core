@@ -4,7 +4,6 @@ version.workspace = true
 edition.workspace = true
 
 [dependencies]
-image = { workspace = true }
 log = { workspace = true }
 mapress_cartographer = { workspace = true }
 mapress_core = { workspace = true }

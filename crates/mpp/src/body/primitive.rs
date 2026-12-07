@@ -28,10 +28,11 @@ impl From<&primitives::Line> for Line {
     }
 }
 
-impl Into<primitives::Line> for Line {
-    fn into(self) -> primitives::Line {
+impl From<Line> for primitives::Line {
+    fn from(value: Line) -> primitives::Line {
         primitives::Line::from(
-            self.points
+            value
+                .points
                 .into_iter()
                 .map(|point| point.into())
                 .collect::<Vec<primitives::Point>>(),
@@ -55,9 +56,9 @@ impl From<primitives::Point> for Point {
     }
 }
 
-impl Into<primitives::Point> for Point {
-    fn into(self) -> primitives::Point {
-        primitives::Point::new(self.x, self.y)
+impl From<Point> for primitives::Point {
+    fn from(value: Point) -> primitives::Point {
+        primitives::Point::new(value.x, value.y)
     }
 }
 
@@ -81,17 +82,18 @@ impl From<&primitives::Polygon> for Polygon {
             interiors: value
                 .interiors()
                 .iter()
-                .map(|interior| Line::from(interior))
+                .map(Line::from)
                 .collect::<Vec<Line>>(),
         }
     }
 }
 
-impl Into<primitives::Polygon> for Polygon {
-    fn into(self) -> primitives::Polygon {
+impl From<Polygon> for primitives::Polygon {
+    fn from(value: Polygon) -> primitives::Polygon {
         primitives::Polygon::new(
-            self.exterior.into(),
-            self.interiors
+            value.exterior.into(),
+            value
+                .interiors
                 .into_iter()
                 .map(|interior| interior.into())
                 .collect::<Vec<primitives::Line>>(),

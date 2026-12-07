@@ -19,8 +19,8 @@ impl From<&symbol::SymbolRef> for SymbolRef {
     }
 }
 
-impl Into<symbol::SymbolRef> for SymbolRef {
-    fn into(self) -> symbol::SymbolRef {
-        symbol::SymbolRef::new(self.symbol_set.into(), self.symbol)
+impl From<SymbolRef> for symbol::SymbolRef {
+    fn from(value: SymbolRef) -> symbol::SymbolRef {
+        symbol::SymbolRef::new(value.symbol_set.into(), value.symbol)
     }
 }

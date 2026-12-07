@@ -178,7 +178,7 @@ impl Clone for MarkData {
                     .map(|label| Arc::new(RwLock::new(label.read().clone()))),
             },
             MarkData::Point { geo, symbol, label } => MarkData::Point {
-                geo: geo.clone(),
+                geo: *geo,
                 symbol: symbol.clone(),
                 label: label
                     .as_ref()

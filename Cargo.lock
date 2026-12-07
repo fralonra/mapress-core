@@ -1154,7 +1154,6 @@ name = "mapress_backend_skia"
 version = "0.1.0"
 dependencies = [
  "env_logger",
- "image",
  "log",
  "mapress_cartographer",
  "mapress_core",

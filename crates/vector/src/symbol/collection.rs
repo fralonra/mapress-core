@@ -84,8 +84,8 @@ impl SymbolCollection {
                     symbol_set
                         .read()
                         .data
-                        .iter()
-                        .map(|(symbol_id, _)| *symbol_id)
+                        .keys()
+                        .copied()
                         .collect::<Vec<SymbolId>>(),
                 )
             })

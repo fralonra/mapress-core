@@ -53,12 +53,12 @@ impl TryFrom<&std::sync::Arc<parking_lot::RwLock<document::Document>>> for Docum
     }
 }
 
-impl Into<document::Document> for Document {
-    fn into(self) -> document::Document {
+impl From<Document> for document::Document {
+    fn from(value: Document) -> document::Document {
         document::Document {
-            name: self.name.to_string(),
-            size: self.size,
-            layers: IndexMap::from_iter(self.layers.into_iter().filter_map(|layer| {
+            name: value.name.to_string(),
+            size: value.size,
+            layers: IndexMap::from_iter(value.layers.into_iter().filter_map(|layer| {
                 let id = layer.id;
                 match layer.try_into() {
                     Ok(layer) => Some((id, layer)),
@@ -73,8 +73,8 @@ impl Into<document::Document> for Document {
 }
 
 #[cfg(feature = "heap_alloc")]
-impl Into<std::sync::Arc<parking_lot::RwLock<document::Document>>> for Document {
-    fn into(self) -> std::sync::Arc<parking_lot::RwLock<document::Document>> {
-        std::sync::Arc::new(parking_lot::RwLock::new(self.into()))
+impl From<Document> for std::sync::Arc<parking_lot::RwLock<document::Document>> {
+    fn from(value: Document) -> std::sync::Arc<parking_lot::RwLock<document::Document>> {
+        std::sync::Arc::new(parking_lot::RwLock::new(value.into()))
     }
 }

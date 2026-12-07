@@ -21,13 +21,13 @@ impl From<color::Color> for Color {
     }
 }
 
-impl Into<color::Color> for Color {
-    fn into(self) -> color::Color {
+impl From<Color> for color::Color {
+    fn from(value: Color) -> color::Color {
         color::Color {
-            r: self.r,
-            g: self.g,
-            b: self.b,
-            a: self.a,
+            r: value.r,
+            g: value.g,
+            b: value.b,
+            a: value.a,
         }
     }
 }

@@ -26,7 +26,7 @@ pub struct Body {
 impl Body {
     pub fn from_project(
         project: &Project,
-        compress_options: Option<CompressOptions>,
+        _compress_options: Option<CompressOptions>,
     ) -> Result<Self, Error> {
         let Ok(doc_count) = u32::try_from(project.documents.len()) else {
             return Err(Error::MaxDocumentLimitReached);

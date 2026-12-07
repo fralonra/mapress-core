@@ -13,7 +13,7 @@ pub trait BackendTrait {
 
     fn set_pivot(&self, x: f64, y: f64);
 
-    fn snapshot(&self, bounds: Option<Rect>) -> Option<Vec<u8>> {
+    fn snapshot(&self, _bounds: Option<Rect>) -> Option<Vec<u8>> {
         None
     }
 

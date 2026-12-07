@@ -1,4 +1,4 @@
-use std::{fs::File, path::Path};
+use std::{fs::File, path::Path, sync::Arc};
 
 use binrw::BinRead;
 use mapress_core::{
@@ -26,7 +26,7 @@ where
 
     archive.unpack(temp_dir.path())?;
 
-    let mut manifest_file = File::open(&temp_dir.path().join(FILE_NAME_MANIFEST))?;
+    let mut manifest_file = File::open(temp_dir.path().join(FILE_NAME_MANIFEST))?;
     let manifest = Manifest::read(&mut manifest_file)?;
     let project = manifest.into_project();
 
@@ -62,7 +62,7 @@ where
                                 let image = ImageResource {
                                     width: img.width(),
                                     height: img.height(),
-                                    buffer: Box::new(img.into_bytes()),
+                                    buffer: Arc::new(img.into_bytes()),
                                 };
 
                                 resource.load_external_image(external.id, image);

@@ -1,5 +1,6 @@
 mod collection;
 mod elements;
+#[allow(clippy::module_inception)]
 mod symbol;
 mod symbol_set;
 

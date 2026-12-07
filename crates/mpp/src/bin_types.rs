@@ -25,12 +25,12 @@ where
     }
 }
 
-impl<T> Into<Option<T>> for BinOption<T>
+impl<T> From<BinOption<T>> for Option<T>
 where
     for<'a> T: BinRead<Args<'a> = ()> + BinWrite<Args<'a> = ()>,
 {
-    fn into(self) -> Option<T> {
-        match self {
+    fn from(value: BinOption<T>) -> Option<T> {
+        match value {
             BinOption::Some(val) => Some(val),
             BinOption::None => None,
         }
@@ -41,6 +41,7 @@ impl<T> BinOption<T>
 where
     for<'a> T: BinRead<Args<'a> = ()> + BinWrite<Args<'a> = ()>,
 {
+    #[allow(dead_code)]
     pub fn is_none(&self) -> bool {
         match self {
             BinOption::Some(_) => false,
@@ -77,8 +78,8 @@ impl From<Uuid> for BinUuid {
     }
 }
 
-impl Into<Uuid> for BinUuid {
-    fn into(self) -> Uuid {
-        Uuid::from_bytes(self.bytes)
+impl From<BinUuid> for Uuid {
+    fn from(value: BinUuid) -> Uuid {
+        Uuid::from_bytes(value.bytes)
     }
 }

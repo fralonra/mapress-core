@@ -1,3 +1,5 @@
+use std::sync::Arc;
+
 use contour::ContourBuilder;
 use geo::Simplify;
 use mapress_core::{
@@ -139,7 +141,7 @@ pub fn create_render_node_point(position: Point, style: &PointElement, opacity: 
 
 pub fn create_render_node_external_from_image(
     bounds: Rect,
-    data: Box<Vec<u8>>,
+    data: Arc<Vec<u8>>,
     opacity: f64,
 ) -> RenderNode {
     RenderNode::Raster((opacity, RasterNode { bounds, data }))
@@ -169,7 +171,7 @@ pub fn create_render_node_raster_from_topo(
         opacity,
         RasterNode {
             bounds,
-            data: Box::new(data),
+            data: Arc::new(data),
         },
     )));
 
