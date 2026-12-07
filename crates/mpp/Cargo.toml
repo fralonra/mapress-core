@@ -18,10 +18,5 @@ thiserror = "2.0.18"
 uuid = { workspace = true }
 zstd = "0.13.3"
 
-[dev-dependencies]
-mapress_backend_skia = { path = "../backend_skia" }
-mapress_cartographer = { workspace = true }
-mapress_resources = { workspace = true }
-
 [features]
 heap_alloc = ["dep:parking_lot", "mapress_core/heap_alloc"]
