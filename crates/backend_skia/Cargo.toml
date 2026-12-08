@@ -7,8 +7,26 @@ edition.workspace = true
 log = { workspace = true }
 mapress_cartographer = { workspace = true }
 mapress_core = { workspace = true }
-skia-safe = { version = "0.97.0", features = ["gl", "svg", "textlayout"] }
 
-[dev-dependencies]
-env_logger = { workspace = true }
-mapress_resources = { workspace = true }
+[target.x86_64-pc-windows-msvc.dependencies]
+skia-safe = { version = "0.97.2", features = ["svg", "textlayout", "gl"] }
+
+[target.aarch64-pc-windows-msvc.dependencies]
+skia-safe = { version = "0.97.2", features = [
+    "svg",
+    "textlayout",
+    "vulkan",
+    "webp",
+] }
+
+[target.x86_64-apple-darwin.dependencies]
+skia-safe = { version = "0.97.2", features = ["svg", "textlayout", "webp"] }
+
+[target.aarch64-apple-darwin.dependencies]
+skia-safe = { version = "0.97.2", features = ["svg", "textlayout", "webp"] }
+
+[target.x86_64-unknown-linux-gnu.dependencies]
+skia-safe = { version = "0.97.2", features = ["svg", "textlayout", "x11"] }
+
+[target.aarch64-unknown-linux-gnu.dependencies]
+skia-safe = { version = "0.97.2", features = ["svg", "textlayout", "x11"] }

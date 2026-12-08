@@ -70,7 +70,7 @@ impl Default for FontStyle {
 }
 
 fn default_font_family() -> String {
-    DEFAULT_FONT_FAMILY.to_owned()
+    DEFAULT_FONT_FAMILY.to_string()
 }
 
 fn default_font_size() -> f64 {
