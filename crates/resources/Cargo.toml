@@ -2,6 +2,12 @@
 name = "mapress_resources"
 version.workspace = true
 edition.workspace = true
+license.workspace = true
+description = "External resources used in mapress"
+homepage = "https://github.com/fralonra/mapress-core"
+repository = "https://github.com/fralonra/mapress-core"
+readme = "README.md"
+include = ["../../LICENSE", "**/*.rs", "Cargo.toml"]
 
 [dependencies]
 mapress_core = { workspace = true }

@@ -2,6 +2,12 @@
 name = "mapress_cartographer"
 version.workspace = true
 edition.workspace = true
+license.workspace = true
+description = "Compositing layer for mapress"
+homepage = "https://github.com/fralonra/mapress-core"
+repository = "https://github.com/fralonra/mapress-core"
+readme = "README.md"
+include = ["../../LICENSE", "**/*.rs", "Cargo.toml"]
 
 [dependencies]
 contour = "0.13.1"

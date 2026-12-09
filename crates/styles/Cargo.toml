@@ -2,6 +2,12 @@
 name = "mapress_styles"
 version.workspace = true
 edition.workspace = true
+license.workspace = true
+description = "Vector styles used in mapress"
+homepage = "https://github.com/fralonra/mapress-core"
+repository = "https://github.com/fralonra/mapress-core"
+readme = "README.md"
+include = ["../../LICENSE", "**/*.rs", "Cargo.toml"]
 
 [dependencies]
 defaulted = { workspace = true }

@@ -2,6 +2,12 @@
 name = "mapress_core"
 version.workspace = true
 edition.workspace = true
+license.workspace = true
+description = "Core library of mapress"
+homepage = "https://github.com/fralonra/mapress-core"
+repository = "https://github.com/fralonra/mapress-core"
+readme = "README.md"
+include = ["../../LICENSE", "**/*.rs", "Cargo.toml"]
 
 [dependencies]
 indexmap = { workspace = true }

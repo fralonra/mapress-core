@@ -1,10 +1,11 @@
 [workspace]
-resolver = "2"
+resolver = "3"
 members = ["crates/*"]
 
 [workspace.package]
 version = "0.1.0"
 edition = "2024"
+license = "MIT"
 
 [workspace.dependencies]
 defaulted = "0.1.1"
@@ -12,14 +13,14 @@ env_logger = "0.11.10"
 image = "0.25.10"
 indexmap = "2.13.1"
 log = "0.4.29"
-mapress_cartographer = { path = "crates/cartographer" }
-mapress_core = { path = "crates/core" }
-mapress_mpp = { path = "crates/mpp" }
-mapress_primitives = { path = "crates/primitives" }
-mapress_raster = { path = "crates/raster" }
-mapress_resources = { path = "crates/resources" }
-mapress_styles = { path = "crates/styles" }
-mapress_vector = { path = "crates/vector" }
+mapress_cartographer = { version = "0.1.0", path = "crates/cartographer" }
+mapress_core = { version = "0.1.0", path = "crates/core" }
+mapress_mpp = { version = "0.1.0", path = "crates/mpp" }
+mapress_primitives = { version = "0.1.0", path = "crates/primitives" }
+mapress_raster = { version = "0.1.0", path = "crates/raster" }
+mapress_resources = { version = "0.1.0", path = "crates/resources" }
+mapress_styles = { version = "0.1.0", path = "crates/styles" }
+mapress_vector = { version = "0.1.0", path = "crates/vector" }
 parking_lot = "0.12.5"
 serde = "1.0.228"
 uuid = "1.23.1"
