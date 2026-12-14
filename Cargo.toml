@@ -23,4 +23,4 @@ mapress_styles = { version = "0.1.0", path = "crates/styles" }
 mapress_vector = { version = "0.1.0", path = "crates/vector" }
 parking_lot = "0.12.5"
 serde = "1.0.228"
-uuid = "1.23.1"
+uuid = { version = "1.23.1", default-features = false }

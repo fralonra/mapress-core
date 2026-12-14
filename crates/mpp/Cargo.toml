@@ -4,7 +4,6 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 description = "MPP(Mapress Project Package) - Binary format for mapress projects"
-homepage = "https://github.com/fralonra/mapress-core"
 repository = "https://github.com/fralonra/mapress-core"
 readme = "README.md"
 include = ["../../LICENSE", "**/*.rs", "Cargo.toml"]

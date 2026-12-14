@@ -4,7 +4,6 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 description = "Skia backend for mapress"
-homepage = "https://github.com/fralonra/mapress-core"
 repository = "https://github.com/fralonra/mapress-core"
 readme = "README.md"
 include = ["../../LICENSE", "**/*.rs", "Cargo.toml"]
@@ -15,24 +14,25 @@ mapress_cartographer = { workspace = true }
 mapress_core = { workspace = true }
 
 [target.x86_64-pc-windows-msvc.dependencies]
-skia-safe = { version = "0.97.2", features = ["svg", "textlayout", "gl"] }
+skia-safe = { version = "0.153.3", features = ["svg", "textlayout", "gl"] }
 
 [target.aarch64-pc-windows-msvc.dependencies]
-skia-safe = { version = "0.97.2", features = [
+skia-safe = { version = "0.153.3", features = [
     "svg",
     "textlayout",
+    "ganesh",
     "vulkan",
     "webp",
 ] }
 
 [target.x86_64-apple-darwin.dependencies]
-skia-safe = { version = "0.97.2", features = ["svg", "textlayout", "webp"] }
+skia-safe = { version = "0.153.3", features = ["svg", "textlayout", "webp"] }
 
 [target.aarch64-apple-darwin.dependencies]
-skia-safe = { version = "0.97.2", features = ["svg", "textlayout", "webp"] }
+skia-safe = { version = "0.153.3", features = ["svg", "textlayout", "webp"] }
 
 [target.x86_64-unknown-linux-gnu.dependencies]
-skia-safe = { version = "0.97.2", features = ["svg", "textlayout", "x11"] }
+skia-safe = { version = "0.153.3", features = ["svg", "textlayout", "x11"] }
 
 [target.aarch64-unknown-linux-gnu.dependencies]
-skia-safe = { version = "0.97.2", features = ["svg", "textlayout", "x11"] }
+skia-safe = { version = "0.153.3", features = ["svg", "textlayout", "x11"] }
