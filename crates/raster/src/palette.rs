@@ -140,4 +140,22 @@ impl Palette {
         *band = pattern;
         true
     }
+
+    pub fn set_iso_stroke(&mut self, index: usize, stroke: Option<Color>) -> bool {
+        let Some(iso) = self.isos.get_mut(index) else {
+            return false;
+        };
+
+        iso.stroke = stroke;
+        true
+    }
+
+    pub fn set_iso_value(&mut self, index: usize, value: f64) -> bool {
+        let Some(iso) = self.isos.get_mut(index) else {
+            return false;
+        };
+
+        iso.value = value;
+        true
+    }
 }
