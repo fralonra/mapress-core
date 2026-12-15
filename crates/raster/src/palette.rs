@@ -119,13 +119,10 @@ impl Palette {
         self.isos.iter()
     }
 
-    pub fn remove_iso(&mut self, value: f64) -> bool {
-        let Ok(index) = self
-            .isos
-            .binary_search_by(|iso| value.total_cmp(&iso.value))
-        else {
+    pub fn remove_iso(&mut self, index: usize) -> bool {
+        if index > self.isos.len() {
             return false;
-        };
+        }
 
         self.bands.remove(index + 1);
         self.isos.remove(index);
