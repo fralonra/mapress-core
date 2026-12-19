@@ -1,5 +1,4 @@
-use std::collections::BTreeMap;
-
+use indexmap::IndexMap;
 use semver::Version;
 use uuid::Uuid;
 
@@ -20,7 +19,7 @@ pub struct SymbolSet {
     pub version: Version,
 
     #[cfg_attr(feature = "serde", serde(with = "map_as_vec"))]
-    pub data: BTreeMap<SymbolId, SymbolItem>,
+    pub data: IndexMap<SymbolId, SymbolItem>,
 }
 
 impl Default for SymbolSet {
@@ -29,21 +28,20 @@ impl Default for SymbolSet {
             id: SymbolSetId::new_v4(),
             name: String::default(),
             version: Version::new(0, 1, 0),
-            data: BTreeMap::default(),
+            data: IndexMap::default(),
         }
     }
 }
 
 #[cfg(feature = "serde")]
 mod map_as_vec {
-    use std::collections::BTreeMap;
-
+    use indexmap::IndexMap;
     use serde::{Deserialize, ser::SerializeSeq};
 
     use crate::symbol::{Symbol, SymbolId};
 
     pub fn serialize<S>(
-        map: &BTreeMap<SymbolId, super::SymbolItem>,
+        map: &IndexMap<SymbolId, super::SymbolItem>,
         serializer: S,
     ) -> Result<S::Ok, S::Error>
     where
@@ -58,7 +56,7 @@ mod map_as_vec {
 
     pub fn deserialize<'de, D>(
         deserializer: D,
-    ) -> Result<BTreeMap<SymbolId, super::SymbolItem>, D::Error>
+    ) -> Result<IndexMap<SymbolId, super::SymbolItem>, D::Error>
     where
         D: serde::Deserializer<'de>,
     {

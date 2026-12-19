@@ -10,6 +10,7 @@ include = ["../../LICENSE", "**/*.rs", "Cargo.toml"]
 
 [dependencies]
 defaulted = { workspace = true }
+indexmap = { workspace = true }
 mapress_primitives = { workspace = true }
 mapress_styles = { workspace = true }
 parking_lot = { workspace = true, optional = true }

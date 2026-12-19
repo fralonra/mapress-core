@@ -31,7 +31,7 @@ impl SymbolCollection {
     pub fn get_symbol_set_data(
         &self,
         id: &SymbolSetId,
-    ) -> Option<std::collections::btree_map::Iter<'_, SymbolId, SymbolItem>> {
+    ) -> Option<indexmap::map::Iter<'_, SymbolId, SymbolItem>> {
         self.symbol_sets
             .get(id)
             .map(|symbol_set| symbol_set.data.iter())
